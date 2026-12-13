@@ -15,4 +15,4 @@ BR-NOTIF-*	TC-NOTIF-001–005	Đạt 100%: thông báo song ngữ, ownership, ch
 BR-DATA-* / BR-LOG-*	TC-DATA-001–005	Đạt 100%: 12 Spring Data JPA repositories trên H2 SQL Server mode & LogInterceptor audit log.
 BR-SEC-*	TC-AUTH-024, TC-CART-001, TC-BOOK-001, TC-CONS-001/005, TC-ADM-001/011/013/016/017/020, TC-NOTIF-001/004	Đạt 100%: ma trận RBAC (GUEST/STUDENT/CONSULTANT/ADMIN), CSRF, CSP, IDOR, Open Redirect, XSS.
 BR-UI-* / BR-CI-*	TC-AUTH-012, TC-SMOKE-001–004, TC-CI-001	Đạt 100%: 5 test Selenium/TestNG (4 smoke + 1 regression) & GitHub Actions Run #49051457185 kèm 4 Artifacts.
-BR-REPORT-*	—	Chưa triển khai: báo cáo thống kê / biểu đồ / xuất file (ngoài phạm vi hiện tại; không đánh Pass).
+BR-REPORT-*	TC-REP-001–006	Đạt 100%: báo cáo doanh thu theo danh mục (SUM/COUNT/MAX/MIN/AVG), Top 10 khách hàng, hiệu suất chuyên viên, lọc trạng thái/ngày và xuất CSV UTF-8 BOM chống formula injection.

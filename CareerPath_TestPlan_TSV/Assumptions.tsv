@@ -4,5 +4,5 @@ Database runtime	SQL Server CareerPath trên Docker đã áp dụng đầy đủ
 Database test & CI	Automated JPA tests và GitHub Actions dùng profile test với H2 in-memory (MODE=MSSQLServer;DATABASE_TO_LOWER=TRUE) để chạy độc lập, sạch dữ liệu mỗi lượt.
 Email SMTP	MailService gửi thật qua Gmail SMTP khi cấu hình MAIL_USERNAME/MAIL_PASSWORD trong .env (gitignored); tự fallback log [MAIL-DEV] khi chạy test/CI.
 BR-AUTH-01 (Route)	Code dùng /register thay cho /account/sign-up trong Assignment; được ghi nhận minh bạch tại TC-AUTH-017.
-BR-REPORT-*	Module báo cáo/export chưa thuộc phạm vi đã xây dựng; được đánh dấu chưa triển khai trong Traceability.
-Automated test suite	Tổng 153 JUnit tests (71 smoke + 82 regression) và 5 Selenium/TestNG UI tests (4 smoke + 1 regression), toàn bộ Pass 100% cục bộ và trên GitHub Actions #49051457185.
+BR-REPORT-*	Đã hoàn thiện đầy đủ REPORT-01 tại /admin/reports (kèm redirect /admin/report) và xuất CSV UTF-8 BOM chống formula injection.
+Automated test suite	Tổng 160 JUnit tests (76 smoke + 84 regression) + 5 Selenium/TestNG UI tests (4 smoke + 1 regression), JaCoCo coverage tích hợp trực tiếp trên GitHub Actions.
