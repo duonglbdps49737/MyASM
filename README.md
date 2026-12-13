@@ -1,7 +1,6 @@
 # CareerPath Booking Portal
 
-<!-- Replace OWNER/REPO after adding the GitHub Actions workflow. -->
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/duonglbdps49737/MyASM/actions/workflows/ci.yml/badge.svg)](https://github.com/duonglbdps49737/MyASM/actions/workflows/ci.yml)
 
 Website Spring Boot MVC dùng Thymeleaf để sinh viên xem gói tư vấn học tập và nghề nghiệp, gom nhiều package vào giỏ, gửi một booking có lịch riêng cho từng package và theo dõi trạng thái; Admin xử lý booking đang chờ.
 
@@ -159,4 +158,4 @@ Các thư mục này được tạo khi chạy test và bị `.gitignore` loại
 
 ## CI badge
 
-Badge đầu README là mẫu. Sau khi tạo `.github/workflows/ci.yml` và push repo lên GitHub, thay `OWNER/REPO` bằng tên tài khoản/tổ chức và repository để badge trỏ đến trạng thái CI thật.
+Workflow GitHub Actions nằm tại `.github/workflows/ci.yml`: tự động chạy nhóm `smoke` (JUnit + TestNG/Selenium headless) rồi đến toàn bộ test suite khi `push`/`pull_request` (và hỗ trợ chọn `smoke` / `regression` / `all` khi chạy thủ công qua `workflow_dispatch`), đồng thời tải báo cáo TestNG (`target/failsafe-reports/`) và Surefire (`target/surefire-reports/`) lên Artifacts.

@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      test_group:
+        description: 'Nhóm test cần chạy (all / smoke / regression)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - smoke
+          - regression
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-tests:
+    name: Smoke Tests (JUnit + TestNG)
+    if: github.event_name != 'workflow_dispatch' || inputs.test_group != 'regression'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run JUnit smoke group
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test -Dgroups=smoke
+
+      - name: Start app (H2 test profile) and run TestNG smoke group
+        run: |
+          set -euo pipefail
+          ./mvnw -B spring-boot:test-run -Dspring-boot.run.profiles=test > /tmp/spring-smoke.log 2>&1 &
+          APP_PID=$!
+          cleanup() {
+            pkill -P "$APP_PID" 2>/dev/null || true
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/system/status >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "Spring Boot application did not become ready in time."
+            tail -n 100 /tmp/spring-smoke.log || true
+            exit 1
+          fi
+
+          ./mvnw -B failsafe:integration-test failsafe:verify -Pselenium \
+            -Dtestng.testnames=smoke \
+            -Dheadless=true \
+            -DbaseUrl=http://localhost:8080
+
+      - name: Upload TestNG smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testng-smoke-report
+          path: target/failsafe-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload Surefire smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-smoke-report
+          path: target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  full-test-suite:
+    name: Full Suite (JUnit + TestNG)
+    needs: smoke-tests
+    if: always() && (needs.smoke-tests.result == 'success' || needs.smoke-tests.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.test_group != 'smoke')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run full JUnit test suite
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+      - name: Start app (H2 test profile) and run TestNG UI suite
+        env:
+          TESTNG_NAMES: ${{ github.event_name == 'workflow_dispatch' && inputs.test_group == 'regression' && 'regression' || 'smoke,regression' }}
+        run: |
+          set -euo pipefail
+          ./mvnw -B spring-boot:test-run -Dspring-boot.run.profiles=test > /tmp/spring-full.log 2>&1 &
+          APP_PID=$!
+          cleanup() {
+            pkill -P "$APP_PID" 2>/dev/null || true
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/system/status >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "Spring Boot application did not become ready in time."
+            tail -n 100 /tmp/spring-full.log || true
+            exit 1
+          fi
+
+          ./mvnw -B failsafe:integration-test failsafe:verify -Pselenium \
+            -Dtestng.testnames="${TESTNG_NAMES}" \
+            -Dheadless=true \
+            -DbaseUrl=http://localhost:8080
+
+      - name: Upload TestNG full report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testng-full-report
+          path: target/failsafe-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload Surefire full report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-full-report
+          path: target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: warn
