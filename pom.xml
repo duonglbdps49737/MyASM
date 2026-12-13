@@ -179,6 +179,13 @@
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <!-- 3.5.5 is used here because Failsafe 3.6.x removed TestNG suiteXmlFiles support. -->
                         <version>3.5.5</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.maven.surefire</groupId>
+                                <artifactId>surefire-testng</artifactId>
+                                <version>3.5.5</version>
+                            </dependency>
+                        </dependencies>
                         <configuration>
                             <suiteXmlFiles>
                                 <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>

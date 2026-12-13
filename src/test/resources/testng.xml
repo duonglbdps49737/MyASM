@@ -1,5 +1,5 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="CareerPath UI tests" verbose="1" parallel="false">
+<suite name="CareerPath UI tests" verbose="1" parallel="none">
     <listeners>
         <listener class-name="poly.asmjav203.ui.listeners.TestListener"/>
     </listeners>
