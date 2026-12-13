@@ -1,11 +1,15 @@
 package poly.asmjav203.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,8 +31,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import poly.asmjav203.entity.AccountEntity;
 import poly.asmjav203.entity.PermissionEntity;
 import poly.asmjav203.entity.RoleEntity;
+import poly.asmjav203.model.AccountRoleSummary;
 import poly.asmjav203.repository.AccountRepository;
 import poly.asmjav203.repository.RoleRepository;
+import poly.asmjav203.service.AccountService.PasswordChangeOutcome;
 
 class AccountServiceTest {
     private static final String RAW_PASSWORD = "QaPass123!";
@@ -36,6 +42,7 @@ class AccountServiceTest {
     private AccountRepository accountRepository;
     private RoleRepository roleRepository;
     private PasswordEncoder passwordEncoder;
+    private NotificationService notificationService;
     private AccountService accountService;
     private RoleEntity studentRole;
 
@@ -44,7 +51,8 @@ class AccountServiceTest {
         accountRepository = mock(AccountRepository.class);
         roleRepository = mock(RoleRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
-        accountService = new AccountService(accountRepository, roleRepository, passwordEncoder);
+        notificationService = mock(NotificationService.class);
+        accountService = new AccountService(accountRepository, roleRepository, passwordEncoder, notificationService);
 
         studentRole = new RoleEntity();
         studentRole.setId(2);
@@ -164,6 +172,62 @@ class AccountServiceTest {
             when(accountRepository.findWithRolesAndPermissionsByEmail("norole@example.test"))
                     .thenReturn(Optional.of(noRole));
             assertThrows(UsernameNotFoundException.class, () -> accountService.loadUserByUsername("norole@example.test"));
+        }
+
+        @Test
+        @DisplayName("findProfile và updateFullName cập nhật họ tên đã trim cho đúng tài khoản đang đăng nhập")
+        @Tag("smoke")
+        void profile_findAndUpdateFullName_succeeds() {
+            AccountEntity account = new AccountEntity();
+            account.setId(5L);
+            account.setEmail("student@example.test");
+            account.setFullName("Tên cũ");
+            account.getRoles().add(studentRole);
+
+            when(accountRepository.findWithRolesAndPermissionsByEmail("student@example.test"))
+                    .thenReturn(Optional.of(account));
+            when(accountRepository.findByEmail("student@example.test")).thenReturn(Optional.of(account));
+
+            Optional<AccountRoleSummary> profile = accountService.findProfile("STUDENT@Example.Test");
+            assertTrue(profile.isPresent());
+            assertEquals("Tên cũ", profile.get().getFullName());
+            assertTrue(profile.get().hasRole("STUDENT"));
+
+            assertTrue(accountService.updateFullName("student@example.test", "  Nguyễn Văn Mới  "));
+            assertEquals("Nguyễn Văn Mới", account.getFullName());
+            verify(accountRepository).save(account);
+            assertFalse(accountService.updateFullName("student@example.test", "   "));
+        }
+
+        @Test
+        @DisplayName("changePassword xác minh mật khẩu hiện tại, chặn trùng mật khẩu cũ và gửi thông báo khi thành công")
+        @Tag("smoke")
+        void changePassword_validatesCurrentAndUpdatesBcryptAndNotifies() {
+            PasswordEncoder bcrypt = new BCryptPasswordEncoder(4);
+            AccountService serviceWithBcrypt =
+                    new AccountService(accountRepository, roleRepository, bcrypt, notificationService);
+
+            AccountEntity account = new AccountEntity();
+            account.setId(5L);
+            account.setEmail("student@example.test");
+            account.setPasswordHash(bcrypt.encode("OldPass123!"));
+            when(accountRepository.findByEmail("student@example.test")).thenReturn(Optional.of(account));
+
+            assertEquals(
+                    PasswordChangeOutcome.INVALID_CURRENT_PASSWORD,
+                    serviceWithBcrypt.changePassword("student@example.test", "WrongPass!", "NewPass123!"));
+            assertEquals(
+                    PasswordChangeOutcome.SAME_AS_CURRENT,
+                    serviceWithBcrypt.changePassword("student@example.test", "OldPass123!", "OldPass123!"));
+            verify(accountRepository, never()).save(any());
+
+            assertEquals(
+                    PasswordChangeOutcome.UPDATED,
+                    serviceWithBcrypt.changePassword("student@example.test", "OldPass123!", "NewPass456!"));
+            assertTrue(bcrypt.matches("NewPass456!", account.getPasswordHash()));
+            verify(accountRepository).save(account);
+            verify(notificationService).notifyAccount(
+                    eq(5L), eq("PASSWORD_CHANGED"), contains("thay đổi"), contains("changed"), eq("/account/profile"));
         }
     }
 

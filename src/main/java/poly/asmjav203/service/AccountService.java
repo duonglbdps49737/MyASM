@@ -2,7 +2,9 @@ package poly.asmjav203.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import poly.asmjav203.entity.AccountEntity;
 import poly.asmjav203.entity.PermissionEntity;
 import poly.asmjav203.entity.RoleEntity;
+import poly.asmjav203.model.AccountRoleSummary;
 import poly.asmjav203.repository.AccountRepository;
 import poly.asmjav203.repository.RoleRepository;
 import poly.asmjav203.support.Roles;
@@ -31,14 +34,25 @@ public class AccountService implements UserDetailsService {
     private final AccountRepository accountRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
 
+    @Autowired
     public AccountService(
             AccountRepository accountRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            NotificationService notificationService) {
         this.accountRepository = accountRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
+    }
+
+    AccountService(
+            AccountRepository accountRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder) {
+        this(accountRepository, roleRepository, passwordEncoder, null);
     }
 
     @Transactional
@@ -94,7 +108,76 @@ public class AccountService implements UserDetailsService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
+    public Optional<AccountRoleSummary> findProfile(String email) {
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail.isEmpty()) {
+            return Optional.empty();
+        }
+        return accountRepository.findWithRolesAndPermissionsByEmail(normalizedEmail)
+                .map(AdminAccountService::toSummary);
+    }
+
+    @Transactional
+    public boolean updateFullName(String email, String rawFullName) {
+        String normalizedEmail = normalizeEmail(email);
+        String trimmedName = Texts.trimToEmpty(rawFullName);
+        if (normalizedEmail.isEmpty() || trimmedName.isEmpty()) {
+            return false;
+        }
+        return accountRepository.findByEmail(normalizedEmail)
+                .map(account -> {
+                    account.setFullName(trimmedName);
+                    accountRepository.save(account);
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    /**
+     * Changes the signed-in account's password after verifying the current BCrypt hash.
+     * Updating {@code password_hash} also invalidates any previously issued Remember-Me cookies.
+     */
+    @Transactional
+    public PasswordChangeOutcome changePassword(
+            String email, String currentRawPassword, String newRawPassword) {
+        if (!passwordFitsBcrypt(newRawPassword) || newRawPassword == null || newRawPassword.isBlank()) {
+            return PasswordChangeOutcome.PASSWORD_TOO_LONG;
+        }
+        Optional<AccountEntity> accountOpt = accountRepository.findByEmail(normalizeEmail(email));
+        if (accountOpt.isEmpty()) {
+            return PasswordChangeOutcome.ACCOUNT_NOT_FOUND;
+        }
+        AccountEntity account = accountOpt.get();
+        if (currentRawPassword == null || !passwordEncoder.matches(currentRawPassword, account.getPasswordHash())) {
+            return PasswordChangeOutcome.INVALID_CURRENT_PASSWORD;
+        }
+        if (passwordEncoder.matches(newRawPassword, account.getPasswordHash())) {
+            return PasswordChangeOutcome.SAME_AS_CURRENT;
+        }
+        account.setPasswordHash(passwordEncoder.encode(newRawPassword));
+        accountRepository.save(account);
+
+        if (notificationService != null) {
+            notificationService.notifyAccount(
+                    account.getId(),
+                    "PASSWORD_CHANGED",
+                    "Mật khẩu tài khoản của bạn vừa được thay đổi thành công.",
+                    "Your account password was successfully changed.",
+                    "/account/profile");
+        }
+        return PasswordChangeOutcome.UPDATED;
+    }
+
     static String normalizeEmail(String email) {
         return Texts.lower(email);
+    }
+
+    public enum PasswordChangeOutcome {
+        UPDATED,
+        ACCOUNT_NOT_FOUND,
+        INVALID_CURRENT_PASSWORD,
+        SAME_AS_CURRENT,
+        PASSWORD_TOO_LONG
     }
 }

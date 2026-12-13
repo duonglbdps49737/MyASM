@@ -102,6 +102,8 @@ public class CurrentUserModelAdvice {
                 case "/forgot-password", "/reset-password" -> "/forgot-password";
                 case "/booking/save" -> "/booking/form";
                 case "/booking/checkout" -> "/booking/checkout";
+                case "/account/profile" -> "/account/profile";
+                case "/account/change-password" -> "/account/change-password";
                 default -> "/home/index";
             };
         }

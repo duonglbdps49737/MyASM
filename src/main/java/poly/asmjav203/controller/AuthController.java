@@ -146,7 +146,7 @@ public class AuthController {
         return "redirect:/login?passwordReset";
     }
 
-    private static void validatePasswordPair(PasswordForm form, BindingResult bindingResult) {
+    static void validatePasswordPair(PasswordForm form, BindingResult bindingResult) {
         if (form.getPassword() != null
                 && form.getConfirmPassword() != null
                 && !form.getPassword().equals(form.getConfirmPassword())) {

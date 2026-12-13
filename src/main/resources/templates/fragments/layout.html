@@ -110,6 +110,8 @@
                     </div>
                     <nav class="account-dropdown-nav" th:attr="aria-label=#{account.menu.label}">
                         <a class="account-dropdown-item" th:href="@{/home/index}" th:text="#{nav.home}">Trang chủ</a>
+                        <a class="account-dropdown-item" th:href="@{/account/profile}" th:text="#{nav.accountProfile}">Hồ sơ cá nhân</a>
+                        <a class="account-dropdown-item" th:href="@{/account/change-password}" th:text="#{nav.changePassword}">Đổi mật khẩu</a>
                         <a class="account-dropdown-item" th:href="@{/consultation/list}" th:text="#{nav.consultations}">Gói tư vấn</a>
                         <a class="account-dropdown-item" th:if="${isStudent}" th:href="@{/cart}" th:text="#{nav.cart}">Giỏ hàng</a>
                         <a class="account-dropdown-item" th:if="${isStudent}" th:href="@{/booking/list}" th:text="#{nav.bookings}">Lịch của tôi</a>
