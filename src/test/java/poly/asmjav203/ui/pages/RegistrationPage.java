@@ -71,9 +71,11 @@ public final class RegistrationPage extends BasePage {
         return new LoginPage(driver);
     }
 
-    /** Submits the current form and keeps this page object for validation/error reads. */
+    /** Submits the current form and waits for the server-rendered validation page to reload. */
     public RegistrationPage submitForValidation() {
+        WebElement previousHeading = WaitUtils.visible(driver, HEADING);
         click(SUBMIT_BUTTON);
+        WaitUtils.stale(driver, previousHeading);
         WaitUtils.visible(driver, HEADING);
         return this;
     }

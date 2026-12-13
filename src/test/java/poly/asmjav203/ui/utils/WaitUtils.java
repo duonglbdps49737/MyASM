@@ -13,11 +13,15 @@ public final class WaitUtils {
     }
 
     public static WebElement visible(WebDriver driver, By locator) {
-        return wait(driver).until(ExpectedConditions.visibilityOfElementLocated(locator));
+        return wait(driver).until(ExpectedConditions.refreshed(ExpectedConditions.visibilityOfElementLocated(locator)));
     }
 
     public static WebElement clickable(WebDriver driver, By locator) {
-        return wait(driver).until(ExpectedConditions.elementToBeClickable(locator));
+        return wait(driver).until(ExpectedConditions.refreshed(ExpectedConditions.elementToBeClickable(locator)));
+    }
+
+    public static void stale(WebDriver driver, WebElement element) {
+        wait(driver).until(ExpectedConditions.stalenessOf(element));
     }
 
     public static boolean urlContains(WebDriver driver, String fragment) {
