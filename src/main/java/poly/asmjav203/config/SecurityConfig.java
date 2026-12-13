@@ -10,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import poly.asmjav203.service.AccountService;
+import poly.asmjav203.support.Roles;
 
 @Configuration
 public class SecurityConfig {
@@ -60,9 +61,9 @@ public class SecurityConfig {
                                 "/error",
                                 "/favicon.ico")
                         .permitAll()
-                        .requestMatchers("/booking/**", "/cart", "/cart/**").hasRole("STUDENT")
-                        .requestMatchers("/consultant/**").hasAnyRole("CONSULTANT", "ADMIN")
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/booking/**", "/cart", "/cart/**").hasRole(Roles.STUDENT)
+                        .requestMatchers("/consultant/**").hasAnyRole(Roles.CONSULTANT, Roles.ADMIN)
+                        .requestMatchers("/admin/**").hasRole(Roles.ADMIN)
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

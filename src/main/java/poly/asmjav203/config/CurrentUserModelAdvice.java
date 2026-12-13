@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.util.UriComponentsBuilder;
 import poly.asmjav203.service.NotificationService;
 import poly.asmjav203.support.Languages;
+import poly.asmjav203.support.Roles;
 
 @ControllerAdvice(annotations = Controller.class)
 public class CurrentUserModelAdvice {
@@ -27,9 +28,9 @@ public class CurrentUserModelAdvice {
         if (isSignedIn(authentication)) {
             String email = authentication.getName();
             model.addAttribute("currentUser", email);
-            model.addAttribute("isAdmin", hasAuthority(authentication, "ROLE_ADMIN"));
-            model.addAttribute("isStudent", hasAuthority(authentication, "ROLE_STUDENT"));
-            model.addAttribute("isConsultant", hasAuthority(authentication, "ROLE_CONSULTANT"));
+            model.addAttribute("isAdmin", hasAuthority(authentication, Roles.ROLE_ADMIN));
+            model.addAttribute("isStudent", hasAuthority(authentication, Roles.ROLE_STUDENT));
+            model.addAttribute("isConsultant", hasAuthority(authentication, Roles.ROLE_CONSULTANT));
             if (notificationService != null) {
                 model.addAttribute("notifications", notificationService.findRecentByEmail(email, Languages.current()));
                 model.addAttribute("unreadNotificationCount", notificationService.countUnreadByEmail(email));

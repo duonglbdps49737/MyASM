@@ -113,10 +113,10 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Run full JUnit test suite
+      - name: Run full JUnit test suite with JaCoCo coverage
         run: |
           chmod +x mvnw
-          ./mvnw -B test
+          ./mvnw -B test -Pcoverage jacoco:report
 
       - name: Start app (H2 test profile) and run TestNG UI suite
         env:
@@ -167,5 +167,14 @@ jobs:
         with:
           name: surefire-full-report
           path: target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
           retention-days: 14
           if-no-files-found: warn

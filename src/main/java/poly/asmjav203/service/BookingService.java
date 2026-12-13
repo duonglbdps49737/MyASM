@@ -40,6 +40,7 @@ import poly.asmjav203.repository.PackageRepository;
 import poly.asmjav203.repository.ShoppingCartItemRepository;
 import poly.asmjav203.repository.ShoppingCartRepository;
 import poly.asmjav203.support.Languages;
+import poly.asmjav203.support.Roles;
 import poly.asmjav203.support.Texts;
 
 @Service
@@ -439,7 +440,7 @@ public class BookingService {
                 "Booking request #" + bookingId + " (" + summaryEn + ") is pending confirmation.",
                 "/booking/list");
         notificationService.notifyRole(
-                AdminAccountService.ADMIN_ROLE,
+                Roles.ADMIN,
                 "BOOKING_CREATED",
                 "Sinh viên " + contactName + " vừa đặt lịch #" + bookingId + " (" + summaryVi + ").",
                 "Student " + contactName + " booked #" + bookingId + " (" + summaryEn + ").",

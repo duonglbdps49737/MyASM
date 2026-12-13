@@ -23,6 +23,7 @@ import poly.asmjav203.repository.ConsultantRepository;
 import poly.asmjav203.repository.PackageRepository;
 import poly.asmjav203.repository.RoleRepository;
 import poly.asmjav203.support.Languages;
+import poly.asmjav203.support.Roles;
 import poly.asmjav203.support.Texts;
 
 /** Admin-side CRUD for catalog categories, consultants and consultation packages backed by JpaRepository. */
@@ -159,7 +160,7 @@ public class AdminCatalogService {
 
         if (isNew && form.isActive()) {
             notificationService.notifyRole(
-                    AccountService.DEFAULT_ROLE,
+                    Roles.STUDENT,
                     "PACKAGE_CREATED",
                     "Gói tư vấn \"" + nameVi + "\" vừa được thêm vào.",
                     "Consultation package \"" + nameEn + "\" was just added.",
@@ -205,9 +206,9 @@ public class AdminCatalogService {
         AccountEntity account = accountRepository.findWithRolesById(accountId)
                 .orElseThrow(() -> new ConsultantAccountNotFoundException(accountId));
         boolean hasConsultantRole = account.getRoles().stream()
-                .anyMatch(role -> AdminAccountService.CONSULTANT_ROLE.equals(role.getCode()));
+                .anyMatch(role -> Roles.CONSULTANT.equals(role.getCode()));
         if (!hasConsultantRole) {
-            roleRepository.findByCode(AdminAccountService.CONSULTANT_ROLE).ifPresent(role -> {
+            roleRepository.findByCode(Roles.CONSULTANT).ifPresent(role -> {
                 account.getRoles().add(role);
                 accountRepository.save(account);
             });

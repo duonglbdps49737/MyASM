@@ -15,12 +15,13 @@ import poly.asmjav203.entity.RoleEntity;
 import poly.asmjav203.model.AccountRoleSummary;
 import poly.asmjav203.repository.AccountRepository;
 import poly.asmjav203.repository.RoleRepository;
+import poly.asmjav203.support.Roles;
 import poly.asmjav203.support.Texts;
 
 @Service
 public class AdminAccountService {
-    public static final String ADMIN_ROLE = "ADMIN";
-    public static final String CONSULTANT_ROLE = "CONSULTANT";
+    public static final String ADMIN_ROLE = Roles.ADMIN;
+    public static final String CONSULTANT_ROLE = Roles.CONSULTANT;
 
     private final AccountRepository accountRepository;
     private final RoleRepository roleRepository;

@@ -19,11 +19,12 @@ import poly.asmjav203.entity.PermissionEntity;
 import poly.asmjav203.entity.RoleEntity;
 import poly.asmjav203.repository.AccountRepository;
 import poly.asmjav203.repository.RoleRepository;
+import poly.asmjav203.support.Roles;
 import poly.asmjav203.support.Texts;
 
 @Service
 public class AccountService implements UserDetailsService {
-    static final String DEFAULT_ROLE = "STUDENT";
+    static final String DEFAULT_ROLE = Roles.STUDENT;
     private static final int MAX_EMAIL_LENGTH = 254;
     private static final int BCRYPT_MAX_BYTES = 72;
 
@@ -79,7 +80,7 @@ public class AccountService implements UserDetailsService {
 
         Set<GrantedAuthority> authorities = new LinkedHashSet<>();
         for (RoleEntity role : account.getRoles()) {
-            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getCode()));
+            authorities.add(new SimpleGrantedAuthority(Roles.authorityOf(role.getCode())));
             for (PermissionEntity permission : role.getPermissions()) {
                 authorities.add(new SimpleGrantedAuthority(permission.getCode()));
             }
