@@ -1,9 +1,18 @@
-﻿BR-ID	TC-ID	Kết quả bao phủ / lý do chưa test
-BR-AUTH-01	—	Chưa có test đạt yêu cầu: Assignment yêu cầu /account/sign-up; code map /register. Cần chốt route chuẩn.
-BR-AUTH-08	TC-AUTH-001–005	Positive/negative; kiểm tra max-1/max/max+1, blank và sai format.
-BR-AUTH-09	TC-AUTH-006–012	Positive/negative; min-1/min/min+1/max-1/max/max+1 và mismatch.
-BR-AUTH-10	TC-AUTH-013–015	Positive/negative; kiểm tra 71/72/73 byte UTF-8.
-BR-AUTH-11	TC-AUTH-018–021	Positive: normalize/trim/hash; negative: duplicate email.
-BR-AUTH-13	TC-AUTH-016–017	Kiểm tra POST route hiện tại và mapping mismatch.
-BR-AUTH-02–07	—	Không thuộc createAccount(): login/logout, trạng thái account, profile, password reset và UI.
-BR-AUTH-12	—	Không thuộc createAccount(); role được gán trong loadUserByUsername().
+BR-ID	TC-ID	Kết quả bao phủ / lý do chưa test
+BR-AUTH-01	TC-AUTH-016–017	Đã kiểm tra đăng ký chạy thực tế tại /register; ghi nhận gap rõ: Assignment nêu /account/sign-up.
+BR-AUTH-02–03	TC-AUTH-022–025	Đạt 100%: đăng nhập Remember-Me 14 ngày HttpOnly, cookie giả mạo bị từ chối và đăng xuất xóa sạch cookie.
+BR-AUTH-06	TC-AUTH-026–033	Đạt 100%: quên/đặt lại mật khẩu SHA-256 15 phút, anti-enumeration, MailService async queue + template HTML VI/EN.
+BR-AUTH-08	TC-AUTH-001–005	Đạt 100%: email BVA 253/254/255, để trống và sai định dạng.
+BR-AUTH-09	TC-AUTH-006–012	Đạt 100%: mật khẩu biên 7/8/9/71/72/73 ký tự và không khớp (cả JUnit + Selenium/TestNG).
+BR-AUTH-10	TC-AUTH-013–015	Đạt 100%: mật khẩu UTF-8 71/72/73 byte.
+BR-AUTH-11	TC-AUTH-018–021	Đạt 100%: lowercase email, trim họ tên, BCrypt hash và email trùng.
+BR-AUTH-13	TC-AUTH-016–017	Đã xác minh mapping hiện tại là POST /register và ghi nhận chênh lệch route.
+BR-CAT-* / BR-QUERY-*	TC-CAT-001–005	Đạt 100%: bản dịch VI/EN fallback, phân trang 6 gói/trang, sort, chi tiết gói & 404.
+BR-CART-* / BR-BOOK-*	TC-CART-001–007, TC-BOOK-001–003	Đạt 100%: giỏ hàng khóa bi quan, checkout đa gói atomic, 3 khung giờ chuẩn, phân quyền STUDENT.
+BR-CONS-*	TC-CONS-001–008	Đạt 100%: vai trò CONSULTANT, gắn tài khoản, lọc lịch theo trạng thái/ngày, duyệt/từ chối, chống IDOR.
+BR-ADMIN-*	TC-ADM-001–020	Đạt 100%: quản lý booking, CRUD catalog VI/EN, upload ảnh an toàn (magic bytes ≤ 2MB), phân quyền tài khoản & chống tự gỡ ADMIN.
+BR-NOTIF-*	TC-NOTIF-001–005	Đạt 100%: thông báo song ngữ, ownership, chống Open Redirect.
+BR-DATA-* / BR-LOG-*	TC-DATA-001–005	Đạt 100%: 12 Spring Data JPA repositories trên H2 SQL Server mode & LogInterceptor audit log.
+BR-SEC-*	TC-AUTH-024, TC-CART-001, TC-BOOK-001, TC-CONS-001/005, TC-ADM-001/011/013/016/017/020, TC-NOTIF-001/004	Đạt 100%: ma trận RBAC (GUEST/STUDENT/CONSULTANT/ADMIN), CSRF, CSP, IDOR, Open Redirect, XSS.
+BR-UI-* / BR-CI-*	TC-AUTH-012, TC-SMOKE-001–004, TC-CI-001	Đạt 100%: 5 test Selenium/TestNG (4 smoke + 1 regression) & GitHub Actions Run #49051457185 kèm 4 Artifacts.
+BR-REPORT-*	—	Chưa triển khai: báo cáo thống kê / biểu đồ / xuất file (ngoài phạm vi hiện tại; không đánh Pass).

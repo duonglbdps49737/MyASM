@@ -1,5 +1,6 @@
-﻿Thời gian đề xuất*	Công việc	Bàn giao
-Ngày 1	Chốt BR, test DB và seed	Test data và checklist
-Ngày 2	Controller tests	JUnit/Mockito results
-Ngày 3–4	UI smoke và role matrix	Selenium/TestNG results
-Ngày 5	CI, regression, báo cáo	Workflow, defect log, summary
+Giai đoạn	Công việc thực tế đã hoàn thành	Bàn giao & Trạng thái
+Giai đoạn 1	Thiết kế DB SQL Server (V002–V007), chuyển toàn bộ truy vấn sang Spring Data JPA, chuẩn hóa Lombok & DRY layout	database/migrations/V002–V007, 12 JpaRepository, JpaRepositoriesTest — Hoàn tất
+Giai đoạn 2	Xây dựng & test Auth (Đăng ký, Remember-Me 14 ngày, Quên/Đặt lại MK, MailService queue + template HTML VI/EN)	AuthControllerTest, AccountServiceTest, PasswordResetServiceTest, PasswordResetMailTemplateTest, MailServiceTest — Hoàn tất
+Giai đoạn 3	Xây dựng & test Catalog/Pagination, Cart/Checkout, Booking, Consultant Role & Schedule, Admin Portal, Notifications, LogInterceptor	Full 153 JUnit tests (71 smoke + 82 regression) Pass 100% — Hoàn tất
+Giai đoạn 4	Bổ sung TestNG Smoke UI tests (SmokePortalIT), cố định surefire-testng:3.5.5, tạo GitHub Actions CI & upload TestNG/Surefire Artifacts	.github/workflows/ci.yml, 5 TestNG UI tests Pass, GitHub Run #49051457185 (4 Artifacts) — Hoàn tất
+Giai đoạn 5	Cập nhật đồng bộ bộ Test Plan, Test Cases, Traceability (TSV, XLSX, ZIP) khớp thực tế và push lên GitHub	CareerPath_TestPlan_TestCases.xlsx, CareerPath_QA_DeTrinhBay.xlsx & các gói TSV/ZIP — Hoàn tất
