@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{checkout.title}, 'cart', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{checkout.eyebrow}">Xác nhận lịch tư vấn</p>
+        <h1 th:text="#{checkout.title}">Thông tin đặt lịch</h1>
+        <p th:text="#{checkout.intro}">Chọn ngày và khung giờ mong muốn riêng cho từng gói.</p>
+    </section>
+
+    <form class="checkout-form" th:action="@{/booking/checkout}" th:object="${checkoutForm}" method="post">
+        <div class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
+            <span th:text="#{booking.form.fixErrors}">Vui lòng kiểm tra lại các mục được đánh dấu.</span>
+        </div>
+        <section class="content-panel checkout-contact-panel">
+            <h2 class="section-subtitle" th:text="#{checkout.contact}">Thông tin liên hệ</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="checkoutFullName" th:text="#{booking.name}">Họ và tên</label>
+                    <input class="form-control" id="checkoutFullName" type="text" autocomplete="name"
+                           th:field="*{fullName}"
+                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="checkoutEmail" th:text="#{booking.email}">Email liên hệ</label>
+                    <input class="form-control" id="checkoutEmail" type="email" th:value="${currentUser}" readonly>
+                    <div class="form-text" th:text="#{booking.email.accountNote}">Email lấy từ tài khoản đang đăng nhập.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="checkout-items-section">
+            <h2 class="section-subtitle" th:text="#{checkout.items}">Lịch cho từng gói</h2>
+            <article class="content-panel checkout-item-panel" th:each="cartItem, stat : ${cart.items}">
+                <input type="hidden" th:field="*{items[__${stat.index}__].cartItemId}">
+                <div class="checkout-item-heading">
+                    <div>
+                        <p class="eyebrow" th:text="${cartItem.categoryName}">Chủ đề</p>
+                        <h3 th:text="${cartItem.name}">Tên gói</h3>
+                        <p class="text-body-secondary mb-0">
+                            <span th:text="${cartItem.consultantName}">Chuyên viên</span>
+                            <span aria-hidden="true"> · </span>
+                            <span th:text="#{package.duration(${cartItem.durationMinutes})}">60 phút</span>
+                        </p>
+                    </div>
+                    <strong th:text="${#numbers.formatInteger(cartItem.price, 0, 'POINT')} + ' ₫'">450.000 ₫</strong>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label" th:for="|checkoutDate-${stat.index}|" th:text="#{booking.date}">Ngày mong muốn</label>
+                        <input class="form-control" type="date" th:id="|checkoutDate-${stat.index}|"
+                               th:field="*{items[__${stat.index}__].preferredDate}"
+                               th:classappend="${#fields.hasErrors('items[' + stat.index + '].preferredDate')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block"
+                             th:if="${#fields.hasErrors('items[' + stat.index + '].preferredDate')}"
+                             th:errors="*{items[__${stat.index}__].preferredDate}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" th:for="|checkoutTime-${stat.index}|" th:text="#{booking.time}">Khung giờ</label>
+                        <select class="form-select" th:id="|checkoutTime-${stat.index}|"
+                                th:field="*{items[__${stat.index}__].preferredTime}"
+                                th:classappend="${#fields.hasErrors('items[' + stat.index + '].preferredTime')} ? 'is-invalid' : ''">
+                            <option value="" th:text="#{booking.time.choose}">Chọn khung giờ</option>
+                            <option value="09:00–11:00" th:text="#{booking.time.morning}">Buổi sáng · 09:00–11:00</option>
+                            <option value="13:00–15:00" th:text="#{booking.time.afternoon}">Đầu giờ chiều · 13:00–15:00</option>
+                            <option value="15:00–17:00" th:text="#{booking.time.evening}">Cuối giờ chiều · 15:00–17:00</option>
+                        </select>
+                        <div class="invalid-feedback d-block"
+                             th:if="${#fields.hasErrors('items[' + stat.index + '].preferredTime')}"
+                             th:errors="*{items[__${stat.index}__].preferredTime}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" th:for="|checkoutNote-${stat.index}|" th:text="#{booking.note}">Ghi chú thêm</label>
+                        <textarea class="form-control" rows="2" maxlength="255"
+                                  th:id="|checkoutNote-${stat.index}|"
+                                  th:field="*{items[__${stat.index}__].note}"
+                                  th:classappend="${#fields.hasErrors('items[' + stat.index + '].note')} ? 'is-invalid' : ''"></textarea>
+                        <div class="invalid-feedback d-block"
+                             th:if="${#fields.hasErrors('items[' + stat.index + '].note')}"
+                             th:errors="*{items[__${stat.index}__].note}"></div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <div class="checkout-submit-panel">
+            <div>
+                <span th:text="#{cart.subtotal(${cart.itemCount})}">Tạm tính</span>
+                <strong th:text="${#numbers.formatInteger(cart.total, 0, 'POINT')} + ' ₫'">0 ₫</strong>
+            </div>
+            <div class="form-actions">
+                <a class="btn btn-outline-secondary" th:href="@{/cart}" th:text="#{common.back}">Quay lại</a>
+                <button class="btn btn-primary" type="submit" th:text="#{checkout.submit}">Gửi yêu cầu đặt lịch</button>
+            </div>
+        </div>
+    </form>
+</main>
+</body>
+</html>

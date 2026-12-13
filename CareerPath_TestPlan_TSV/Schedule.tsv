@@ -1,0 +1,5 @@
+﻿Thời gian đề xuất*	Công việc	Bàn giao
+Ngày 1	Chốt BR, test DB và seed	Test data và checklist
+Ngày 2	Controller tests	JUnit/Mockito results
+Ngày 3–4	UI smoke và role matrix	Selenium/TestNG results
+Ngày 5	CI, regression, báo cáo	Workflow, defect log, summary

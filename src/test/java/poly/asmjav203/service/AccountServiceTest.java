@@ -1,0 +1,175 @@
+package poly.asmjav203.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import poly.asmjav203.entity.AccountEntity;
+import poly.asmjav203.entity.PermissionEntity;
+import poly.asmjav203.entity.RoleEntity;
+import poly.asmjav203.repository.AccountRepository;
+import poly.asmjav203.repository.RoleRepository;
+
+class AccountServiceTest {
+    private static final String RAW_PASSWORD = "QaPass123!";
+
+    private AccountRepository accountRepository;
+    private RoleRepository roleRepository;
+    private PasswordEncoder passwordEncoder;
+    private AccountService accountService;
+    private RoleEntity studentRole;
+
+    @BeforeEach
+    void setUp() {
+        accountRepository = mock(AccountRepository.class);
+        roleRepository = mock(RoleRepository.class);
+        passwordEncoder = mock(PasswordEncoder.class);
+        accountService = new AccountService(accountRepository, roleRepository, passwordEncoder);
+
+        studentRole = new RoleEntity();
+        studentRole.setId(2);
+        studentRole.setCode("STUDENT");
+        when(roleRepository.findByCode("STUDENT")).thenReturn(Optional.of(studentRole));
+        when(accountRepository.saveAndFlush(any(AccountEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Nested
+    @DisplayName("Dữ liệu tài khoản được chuẩn hóa trước khi lưu")
+    class RegistrationStorageTests {
+
+        @Test
+        @DisplayName("TC-AUTH-018 — email được chuyển thành chữ thường")
+        @Tag("regression")
+        void register_mixedCaseEmail_sendsLowercaseEmailToRepository() {
+            when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("encoded-password");
+
+            accountService.register("QA.Student@Example.Test", "QA Student", RAW_PASSWORD);
+
+            AccountEntity saved = capturedSavedAccount();
+            assertEquals("qa.student@example.test", saved.getEmail());
+            assertTrue(saved.getRoles().contains(studentRole));
+        }
+
+        @Test
+        @DisplayName("TC-AUTH-019 — khoảng trắng thừa trong họ tên được bỏ trước khi lưu")
+        @Tag("regression")
+        void register_nameHasOuterSpaces_sendsTrimmedNameToRepository() {
+            when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("encoded-password");
+
+            accountService.register("new.student@example.test", "  QA Student  ", RAW_PASSWORD);
+
+            assertEquals("QA Student", capturedSavedAccount().getFullName());
+        }
+
+        @Test
+        @DisplayName("TC-AUTH-020 — mật khẩu lưu là BCrypt hash khớp với mật khẩu gốc")
+        @Tag("regression")
+        void register_validPassword_sendsMatchingBcryptHashToRepository() {
+            PasswordEncoder bcrypt = new BCryptPasswordEncoder(4);
+            AccountService serviceWithBcrypt = new AccountService(accountRepository, roleRepository, bcrypt);
+
+            serviceWithBcrypt.register("qa.student@example.test", "QA Student", RAW_PASSWORD);
+
+            String storedPassword = capturedSavedAccount().getPasswordHash();
+            assertNotEquals(RAW_PASSWORD, storedPassword);
+            assertTrue(bcrypt.matches(RAW_PASSWORD, storedPassword));
+        }
+
+        @Test
+        @DisplayName("Đăng ký ném DuplicateKeyException khi email đã tồn tại")
+        @Tag("regression")
+        void register_duplicateEmail_throwsDuplicateKeyException() {
+            when(accountRepository.existsByEmail("taken@example.test")).thenReturn(true);
+
+            assertThrows(
+                    DuplicateKeyException.class,
+                    () -> accountService.register("TAKEN@example.test", "QA Student", RAW_PASSWORD));
+        }
+
+        @Test
+        @DisplayName("Đăng ký ném lỗi khi thiếu role STUDENT trong database")
+        @Tag("regression")
+        void register_missingStudentRole_throwsIllegalStateException() {
+            when(roleRepository.findByCode("STUDENT")).thenReturn(Optional.empty());
+
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> accountService.register("qa.student@example.test", "QA Student", RAW_PASSWORD));
+        }
+
+        @Test
+        @DisplayName("loadUserByUsername nạp đầy đủ ROLE_* và permission từ repository")
+        @Tag("smoke")
+        void loadUserByUsername_readsRolesAndPermissions() {
+            PermissionEntity p1 = new PermissionEntity();
+            p1.setCode("booking.read.all");
+            PermissionEntity p2 = new PermissionEntity();
+            p2.setCode("account.manage");
+            RoleEntity adminRole = new RoleEntity();
+            adminRole.setCode("ADMIN");
+            adminRole.getPermissions().add(p1);
+            adminRole.getPermissions().add(p2);
+
+            AccountEntity account = new AccountEntity();
+            account.setEmail("admin@example.test");
+            account.setPasswordHash("$2a$12$hash");
+            account.getRoles().add(adminRole);
+
+            when(accountRepository.findWithRolesAndPermissionsByEmail("admin@example.test"))
+                    .thenReturn(Optional.of(account));
+
+            UserDetails userDetails = accountService.loadUserByUsername("  ADMIN@Example.Test ");
+            Set<String> authorities = userDetails.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .collect(Collectors.toSet());
+
+            assertEquals("admin@example.test", userDetails.getUsername());
+            assertTrue(authorities.contains("ROLE_ADMIN"));
+            assertTrue(authorities.contains("booking.read.all"));
+            assertTrue(authorities.contains("account.manage"));
+        }
+
+        @Test
+        @DisplayName("loadUserByUsername ném UsernameNotFoundException khi không tìm thấy tài khoản hoặc thiếu role")
+        @Tag("regression")
+        void loadUserByUsername_missingAccountOrRoles_throwsNotFound() {
+            when(accountRepository.findWithRolesAndPermissionsByEmail("missing@example.test"))
+                    .thenReturn(Optional.empty());
+            assertThrows(UsernameNotFoundException.class, () -> accountService.loadUserByUsername("missing@example.test"));
+
+            AccountEntity noRole = new AccountEntity();
+            noRole.setEmail("norole@example.test");
+            noRole.setPasswordHash("$2a$12$hash");
+            when(accountRepository.findWithRolesAndPermissionsByEmail("norole@example.test"))
+                    .thenReturn(Optional.of(noRole));
+            assertThrows(UsernameNotFoundException.class, () -> accountService.loadUserByUsername("norole@example.test"));
+        }
+    }
+
+    private AccountEntity capturedSavedAccount() {
+        ArgumentCaptor<AccountEntity> captor = ArgumentCaptor.forClass(AccountEntity.class);
+        verify(accountRepository).saveAndFlush(captor.capture());
+        return captor.getValue();
+    }
+}

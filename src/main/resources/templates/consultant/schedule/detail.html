@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{consultant.schedule.detail.title}, 'consultantSchedule', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <nav class="breadcrumb-nav" th:attr="aria-label=#{common.breadcrumb}">
+        <a th:href="@{/consultant/schedule}" th:text="#{consultant.schedule.title}">Lịch tư vấn của tôi</a>
+        <span aria-hidden="true">/</span>
+        <span th:text="'#' + ${bookingDetail.booking.id}">#1001</span>
+    </nav>
+
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{consultant.schedule.eyebrow}">Chuyên viên tư vấn</p>
+        <div class="admin-heading-row">
+            <h1 th:text="#{booking.admin.detail.heading(${bookingDetail.booking.id})}">Chi tiết booking #1001</h1>
+            <th:block th:replace="~{fragments/booking-badges :: statusBadge(${bookingDetail.booking.status})}"></th:block>
+        </div>
+    </section>
+
+    <th:block th:replace="~{fragments/booking-badges :: decisionAlerts}"></th:block>
+
+    <div class="admin-detail-grid">
+        <section class="content-panel">
+            <h2 class="section-subtitle" th:text="#{booking.admin.detail.info}">Thông tin yêu cầu</h2>
+            <dl class="detail-meta-list">
+                <div>
+                    <dt th:text="#{booking.admin.student}">Sinh viên</dt>
+                    <dd>
+                        <strong th:text="${bookingDetail.booking.fullName}">Sinh viên</strong>
+                        <div class="text-body-secondary small" th:text="${bookingDetail.booking.email}">student@example.com</div>
+                    </dd>
+                </div>
+            </dl>
+
+            <h3 class="section-subtitle mt-4" th:text="#{booking.admin.items}">Các gói trong booking</h3>
+            <th:block th:replace="~{fragments/booking-badges :: bookingItemsTable(${bookingDetail.booking.items})}"></th:block>
+
+            <th:block th:replace="~{fragments/booking-badges :: detailDecisionForm(${bookingDetail.booking}, @{/consultant/schedule/{id}/status(id=${bookingDetail.booking.id})})}"></th:block>
+        </section>
+
+        <th:block th:replace="~{fragments/booking-badges :: statusHistoryPanel(${bookingDetail.history})}"></th:block>
+    </div>
+
+    <div class="mt-3">
+        <a class="btn btn-outline-secondary" th:href="@{/consultant/schedule}" th:text="#{common.back}">Quay lại</a>
+    </div>
+</main>
+</body>
+</html>

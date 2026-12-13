@@ -1,0 +1,4 @@
+﻿Ưu tiên	Nhóm	Bao phủ	BR tham chiếu
+High	Smoke	Home → search → detail → login → booking → booking list; quyền URL cốt lõi.	BR-CAT-*, BR-AUTH-*, BR-BOOK-*, BR-SEC-*
+Med	Regression	Validation biên, cart, CRUD, pagination/query, report, log, i18n.	BR-CART-*, BR-ADMIN-*, BR-QUERY-*, BR-REPORT-*, BR-LOG-*
+Low	Mở rộng	Upload và các optional features sau khi xác nhận phạm vi.	Assignment.pdf p.30

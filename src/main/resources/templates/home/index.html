@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{home.title}, 'home', ~{::main})}">
+<body>
+<main class="home-main">
+    <section class="hero-section career-hero">
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <p class="eyebrow" th:text="#{home.eyebrow}">Tư vấn dành cho sinh viên</p>
+                <h1 th:text="#{home.hero.title}">Tìm hướng đi phù hợp với bạn.</h1>
+                <p class="hero-description" th:text="#{home.hero.description}">Gặp gỡ chuyên viên để gỡ rối chuyện học tập và nghề nghiệp.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" th:href="@{/consultation/list}" th:text="#{home.hero.primary}">Khám phá gói tư vấn</a>
+                    <a class="text-link" th:href="@{/home/about}" th:text="#{home.hero.secondary}">Tìm hiểu cách hoạt động</a>
+                </div>
+                <div class="category-shortcuts" th:attr="aria-label=#{home.categoryLabel}">
+                    <a th:each="category : ${categories}"
+                       th:href="@{/consultation/category/{id}(id=${category.id})}"
+                       th:text="${category.name}">Danh mục</a>
+                </div>
+                <div class="hero-metrics" th:attr="aria-label=#{home.overviewLabel}">
+                    <div><strong th:text="${packageCount}">6</strong><span th:text="#{home.stat.packages}">gói tư vấn</span></div>
+                    <div><strong th:text="${bookingCount}">315</strong><span th:text="#{home.stat.bookings}">lượt tư vấn</span></div>
+                    <div><strong th:text="${#lists.size(consultants)}">3</strong><span th:text="#{home.stat.consultants}">chuyên viên</span></div>
+                </div>
+            </div>
+            <div class="hero-visual" th:if="${!#lists.isEmpty(featuredPackages)}" th:with="heroPackage=${featuredPackages[0]}">
+                <img class="hero-illustration" th:src="@{${heroPackage.image}}"
+                     th:alt="${heroPackage.name}">
+                <div class="hero-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+                <article class="hero-panel">
+                    <div class="hero-panel-top">
+                        <span class="panel-dot" aria-hidden="true"></span>
+                        <span th:text="#{home.featured.eyebrow}">Bắt đầu từ điều bạn cần</span>
+                    </div>
+                    <h2 th:text="${heroPackage.name}">Khám phá thế mạnh nghề nghiệp</h2>
+                    <p th:text="${heroPackage.description}">Mô tả gói tư vấn.</p>
+                    <div class="hero-feature-meta">
+                        <span th:text="#{package.duration(${heroPackage.durationMinutes})}">60 phút</span>
+                        <strong th:text="${#numbers.formatInteger(heroPackage.price, 0, 'POINT')} + ' ₫'">450.000 ₫</strong>
+                    </div>
+                    <a class="hero-panel-link" th:href="@{/consultation/detail/{id}(id=${heroPackage.id})}">
+                        <span th:text="#{common.viewDetails}">Xem chi tiết</span><span aria-hidden="true">→</span>
+                    </a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-block featured-block">
+        <div class="container">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow" th:text="#{home.featured.eyebrow}">Bắt đầu từ điều bạn cần</p>
+                    <h2 th:text="#{home.featured.title}">Gói tư vấn nổi bật</h2>
+                </div>
+                <a class="text-link" th:href="@{/consultation/list}" th:text="#{common.viewAll}">Xem tất cả</a>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-xl-3" th:each="item : ${featuredPackages}">
+                    <div th:replace="~{fragments/package-card :: card(${item})}"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-block consultant-block">
+        <div class="container">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow" th:text="#{home.consultants.eyebrow}">Người đồng hành</p>
+                    <h2 th:text="#{home.consultants.title}">Gặp gỡ chuyên viên</h2>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4" th:each="consultant : ${consultants}">
+                    <article class="consultant-card">
+                        <div class="consultant-avatar" th:text="${#strings.substring(consultant.name, 0, 1)}">N</div>
+                        <div>
+                            <h3 th:text="${consultant.name}">Nguyễn Minh Anh</h3>
+                            <p class="consultant-specialty"
+                               th:text="${consultant.specialty}">Tư vấn nghề nghiệp</p>
+                            <p th:text="${consultant.introduction}">Giới thiệu chuyên viên.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-block popular-block">
+        <div class="container popular-section">
+            <div>
+                <p class="eyebrow" th:text="#{home.popular.eyebrow}">Được sinh viên lựa chọn</p>
+                <h2 th:text="#{home.popular.title}">Những gói được đặt nhiều</h2>
+                <p class="section-intro" th:text="#{home.popular.description}">Tham khảo các lựa chọn phổ biến để tìm điểm bắt đầu.</p>
+            </div>
+            <ol class="popular-list">
+                <li th:each="item, itemStat : ${popularPackages}">
+                    <span class="popular-number" th:text="${itemStat.count}">1</span>
+                    <div>
+                        <a th:href="@{/consultation/detail/{id}(id=${item.id})}"
+                           th:text="${item.name}">Tên gói</a>
+                        <span th:text="|${item.bookingCount} #{home.popular.bookings}|">84 lượt đặt</span>
+                    </div>
+                    <a class="popular-arrow" th:href="@{/consultation/detail/{id}(id=${item.id})}" th:attr="aria-label=#{common.viewDetails}">→</a>
+                </li>
+            </ol>
+        </div>
+    </section>
+</main>
+</body>
+</html>

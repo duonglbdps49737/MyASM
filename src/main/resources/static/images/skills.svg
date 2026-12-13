@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Communication skills illustration</title>
+  <desc id="desc">Two speech bubbles above a simple meeting table.</desc>
+  <rect width="800" height="600" fill="#f0eee5"/>
+  <circle cx="177" cy="147" r="65" fill="#d9e5dd"/>
+  <circle cx="612" cy="146" r="88" fill="#e8c992"/>
+  <path d="M205 200c0-72 68-123 151-123s151 51 151 123-68 123-151 123c-20 0-39-3-56-9l-72 31 20-63c-27-22-43-51-43-82z" fill="#fffdf8" stroke="#286e67" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M305 190h103M305 233h73" stroke="#9eb3a7" stroke-width="12" stroke-linecap="round"/>
+  <path d="M184 427h432M250 427v77m300-77v77" stroke="#286e67" stroke-width="12" stroke-linecap="round"/>
+  <path d="M316 368v59m168-59v59" stroke="#c78b3d" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="316" cy="339" r="28" fill="#d9e5dd"/><circle cx="484" cy="339" r="28" fill="#e8c992"/>
+  <path d="M285 392c7-20 18-31 31-31s24 11 31 31m106 0c7-20 18-31 31-31s24 11 31 31" fill="none" stroke="#286e67" stroke-width="9" stroke-linecap="round"/>
+</svg>

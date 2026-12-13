@@ -1,0 +1,65 @@
+# Java, Maven, Gradle, IDE and local build output
+/target/
+/build/
+/out/
+/.gradle/
+*.class
+
+# Test reports and generated test output
+**/surefire-reports/
+**/failsafe-reports/
+**/test-output/
+**/allure-results/
+**/allure-report/
+
+# Logs and temporary files
+*.log
+/logs/
+/uploads/
+*.tmp
+*.swp
+*.swo
+
+# IDE metadata
+/.idea/
+*.iml
+*.iws
+*.ipr
+/.project
+/.classpath
+/.factorypath
+/.settings/
+/.sts4-cache/
+/.apt_generated/
+/.vscode/
+/nbproject/private/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+application-*.local.properties
+application-*.secret.properties
+src/test/resources/config-local.properties
+src/test/resources/config-secret.properties
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+/secrets/
+
+# Agent/cloud workspace state; these are not project deliverables
+/.agents/
+/.aws/
+/.codex/
+
+# Keep project documentation, test-case workbooks and AI evidence visible to Git.
+# Do not add blanket ignores for *.xlsx, *.zip, docs/, or AI_Evidence/.

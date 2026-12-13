@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{about.title}, 'about', ~{::main})}">
+<body>
+<main class="about-main">
+    <section class="hero-section career-hero about-hero">
+        <div class="container hero-grid">
+            <div class="about-banner-copy">
+                <p class="eyebrow" th:text="#{about.eyebrow}">Về CareerPath</p>
+                <h1>CareerPath</h1>
+                <p class="about-banner-lead" th:text="#{about.heading}">Mỗi lựa chọn tốt bắt đầu từ một cuộc trò chuyện.</p>
+                <p class="about-banner-description" th:text="#{about.intro}">CareerPath giúp sinh viên tiếp cận các buổi tư vấn học tập và định hướng nghề nghiệp.</p>
+                <div class="about-banner-actions">
+                    <a class="about-banner-cta" th:href="@{/consultation/list}">
+                        <span th:text="#{about.cta}">Xem các gói tư vấn</span>
+                        <span class="about-banner-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="text-link" href="#mission" th:text="#{about.hero.secondary}">Tìm hiểu sứ mệnh</a>
+                </div>
+            </div>
+            <div class="about-banner-art-wrap">
+                <img class="about-banner-art" th:src="@{/images/careerpath-hero.svg}"
+                     th:alt="#{about.hero.imageAlt}">
+            </div>
+        </div>
+    </section>
+
+    <section id="mission" class="container page-shell about-content">
+        <div class="content-panel">
+            <h2 th:text="#{about.mission.title}">Mục tiêu của chúng tôi</h2>
+            <p th:text="#{about.mission.body}">Tạo một nơi để bạn có thể hỏi, tìm hiểu và lên kế hoạch cho bước đi tiếp theo.</p>
+            <div class="about-points">
+                <article>
+                    <span class="point-number">01</span>
+                    <h3 th:text="#{about.point.one.title}">Lắng nghe trước</h3>
+                    <p th:text="#{about.point.one.body}">Buổi tư vấn bắt đầu từ mục tiêu và hoàn cảnh của từng sinh viên.</p>
+                </article>
+                <article>
+                    <span class="point-number">02</span>
+                    <h3 th:text="#{about.point.two.title}">Kế hoạch thực tế</h3>
+                    <p th:text="#{about.point.two.body}">Mỗi cuộc trao đổi hướng đến những việc nhỏ bạn có thể làm tiếp theo.</p>
+                </article>
+                <article>
+                    <span class="point-number">03</span>
+                    <h3 th:text="#{about.point.three.title}">Đồng hành cùng bạn</h3>
+                    <p th:text="#{about.point.three.body}">Chuyên viên chia sẻ góc nhìn và công cụ để bạn tự tin lựa chọn.</p>
+                </article>
+            </div>
+            <a class="btn btn-primary" th:href="@{/consultation/list}" th:text="#{about.cta}">Xem các gói tư vấn</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

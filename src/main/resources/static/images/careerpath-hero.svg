@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">CareerPath roadmap</title>
+  <desc id="desc">A learning and career roadmap with milestones for planning, guidance, and growth.</desc>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#54d8ed"/>
+      <stop offset="1" stop-color="#1685ee"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#37d5c1"/>
+      <stop offset="1" stop-color="#138e9a"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#063e88" flood-opacity=".22"/>
+    </filter>
+  </defs>
+
+  <circle cx="416" cy="260" r="212" fill="#fff" opacity=".08"/>
+  <circle cx="416" cy="260" r="178" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2" stroke-dasharray="4 11"/>
+  <path d="M91 380c83-106 136-35 204-93 61-52 72-150 164-153 75-3 106 63 156 49 42-12 47-60 103-85" fill="none" stroke="#a8f4f1" stroke-opacity=".7" stroke-width="3" stroke-dasharray="7 10"/>
+
+  <g filter="url(#shadow)" transform="rotate(-4 414 279)">
+    <rect x="190" y="127" width="448" height="310" rx="25" fill="#f9fcff" stroke="#fff" stroke-width="5"/>
+    <path d="M215 127h398a25 25 0 0 1 25 25v42H190v-42a25 25 0 0 1 25-25z" fill="#fff"/>
+    <circle cx="220" cy="158" r="6" fill="#ffbd60"/>
+    <circle cx="240" cy="158" r="6" fill="#6bd8c4"/>
+    <circle cx="260" cy="158" r="6" fill="#76a8f7"/>
+    <rect x="475" y="149" width="112" height="17" rx="8.5" fill="#eaf1f8"/>
+
+    <rect x="218" y="216" width="171" height="188" rx="17" fill="#edf5f5"/>
+    <circle cx="303" cy="285" r="48" fill="none" stroke="#d3e5e3" stroke-width="12"/>
+    <path d="M303 237a48 48 0 1 1-43 69" fill="none" stroke="url(#teal)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M290 282l10 10 20-23" fill="none" stroke="#147b76" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="252" y="350" width="103" height="10" rx="5" fill="#b8cbc9"/>
+    <rect x="269" y="370" width="69" height="8" rx="4" fill="#d0dddc"/>
+
+    <rect x="411" y="216" width="198" height="54" rx="13" fill="#fff" stroke="#e4edf3" stroke-width="2"/>
+    <circle cx="439" cy="243" r="14" fill="#dff5f0"/>
+    <path d="M433 243l4 4 8-9" fill="none" stroke="#148579" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="462" y="234" width="111" height="8" rx="4" fill="#8297a6"/>
+    <rect x="462" y="249" width="77" height="6" rx="3" fill="#d1dde4"/>
+
+    <rect x="411" y="283" width="198" height="54" rx="13" fill="#fff" stroke="#e4edf3" stroke-width="2"/>
+    <circle cx="439" cy="310" r="14" fill="#e5efff"/>
+    <path d="M439 301v10l7 4" fill="none" stroke="#397fe3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="462" y="301" width="126" height="8" rx="4" fill="#8297a6"/>
+    <rect x="462" y="316" width="91" height="6" rx="3" fill="#d1dde4"/>
+
+    <rect x="411" y="350" width="198" height="54" rx="13" fill="#fff" stroke="#e4edf3" stroke-width="2"/>
+    <circle cx="439" cy="377" r="14" fill="#fff0d7"/>
+    <path d="M432 377h14m-7-7v14" fill="none" stroke="#d49a31" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="462" y="368" width="111" height="8" rx="4" fill="#8297a6"/>
+    <rect x="462" y="383" width="75" height="6" rx="3" fill="#d1dde4"/>
+  </g>
+
+  <g filter="url(#shadow)" transform="rotate(-8 129 263)">
+    <rect x="53" y="206" width="150" height="119" rx="20" fill="#fff"/>
+    <rect x="74" y="229" width="54" height="67" rx="8" fill="#e7f3ff"/>
+    <path d="M84 244h34m-34 13h34m-34 13h23" stroke="#6a9fe8" stroke-width="5" stroke-linecap="round"/>
+    <path d="M145 243l13-9 14 9v37h-27z" fill="#d8f4ed" stroke="#168d82" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M152 254v17m14-17v17" stroke="#168d82" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <g filter="url(#shadow)" transform="rotate(7 674 134)">
+    <rect x="600" y="77" width="144" height="116" rx="22" fill="#fff"/>
+    <path d="M625 106h94a12 12 0 0 1 12 12v37a12 12 0 0 1-12 12h-49l-19 14 4-14h-30a12 12 0 0 1-12-12v-37a12 12 0 0 1 12-12z" fill="#e6f8f6"/>
+    <circle cx="644" cy="137" r="5" fill="#168d82"/>
+    <circle cx="664" cy="137" r="5" fill="#168d82"/>
+    <circle cx="684" cy="137" r="5" fill="#168d82"/>
+  </g>
+
+  <g filter="url(#shadow)" transform="rotate(6 684 385)">
+    <rect x="605" y="337" width="148" height="107" rx="21" fill="#fff"/>
+    <rect x="636" y="376" width="86" height="44" rx="7" fill="#e8efff" stroke="#5089e2" stroke-width="4"/>
+    <path d="M650 376v-9a15 15 0 0 1 30 0v9m-1 21h15m-15 0v10" fill="none" stroke="#397fe3" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="678" cy="397" r="4" fill="#397fe3"/>
+  </g>
+
+  <circle cx="177" cy="126" r="8" fill="#ffd36c" stroke="#fff" stroke-width="3"/>
+  <circle cx="563" cy="454" r="7" fill="#8ef0df" stroke="#fff" stroke-width="3"/>
+</svg>

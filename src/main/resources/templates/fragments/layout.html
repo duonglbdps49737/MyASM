@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi" th:attr="lang=${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="view(pageTitle, activePage, content)">
+<head th:fragment="head(pageTitle)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fa">
+    <title th:text="${pageTitle} + ' | CareerPath'">CareerPath</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+          crossorigin="anonymous">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body th:class="${activePage == 'home' ? 'home-page' : null}">
+<header class="site-header" th:fragment="header(activePage)">
+    <div class="header-inner">
+        <a class="brand" th:href="@{/home/index}" th:attr="aria-label=#{nav.home}">
+            <span class="brand-mark" aria-hidden="true">C</span>
+            <span>CareerPath</span>
+        </a>
+        <form class="header-search" th:action="@{/consultation/search}" method="get"
+              th:attr="aria-label=#{consultation.search.label}">
+            <a class="header-category-link" th:href="@{/consultation/list}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg>
+                <span th:text="#{nav.consultations}">Gói tư vấn</span>
+            </a>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            <input name="keyword" type="search" th:value="${keyword}"
+                   th:placeholder="#{consultation.search.placeholder}"
+                   th:attr="aria-label=#{consultation.search.label}">
+            <button type="submit" th:attr="aria-label=#{common.search}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+        </form>
+        <div class="header-actions">
+            <div class="language-switch" th:attr="aria-label=#{nav.language}">
+                <a th:href="${languageViUrl}" th:classappend="${#locale.language == 'vi' ? 'active' : ''}"
+                   th:attr="aria-current=${#locale.language == 'vi' ? 'true' : null}" th:text="#{language.vi}">VI</a>
+                <span aria-hidden="true">/</span>
+                <a th:href="${languageEnUrl}" th:classappend="${#locale.language == 'en' ? 'active' : ''}"
+                   th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}" th:text="#{language.en}">EN</a>
+            </div>
+            <a class="header-bookings" th:if="${isStudent}" th:href="@{/booking/list}"
+               th:text="#{nav.bookings}">Lịch của tôi</a>
+            <a class="header-bookings" th:if="${isStudent}" th:href="@{/cart}"
+               th:text="#{nav.cart}">Giỏ hàng</a>
+            <a class="header-bookings" th:if="${isConsultant}" th:href="@{/consultant/schedule}"
+               th:text="#{nav.consultantSchedule}">Lịch tư vấn</a>
+            <a class="header-bookings" th:if="${isAdmin}" th:href="@{/admin/bookings}"
+               th:text="#{nav.adminBookings}">Quản lý booking</a>
+            <a class="btn btn-outline-primary btn-sm" th:if="${currentUser == null}"
+               th:href="@{/login}" th:text="#{nav.login}">Đăng nhập</a>
+            <details class="notification-dropdown" th:if="${currentUser != null}">
+                <summary class="notification-trigger" th:attr="aria-label=#{notifications.openLabel}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span class="notification-badge"
+                          th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                          th:text="${unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}">3</span>
+                </summary>
+                <div class="notification-panel">
+                    <div class="notification-panel-header">
+                        <strong th:text="#{notifications.title}">Thông báo</strong>
+                        <form th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                              th:action="@{/notifications/read-all}" method="post">
+                            <input type="hidden" name="returnUrl" th:value="${currentReturnUrl}">
+                            <button class="notification-mark-all" type="submit" th:text="#{notifications.markAllRead}">
+                                Đánh dấu đã đọc
+                            </button>
+                        </form>
+                    </div>
+                    <p class="notification-empty" th:if="${#lists.isEmpty(notifications)}" th:text="#{notifications.empty}">
+                        Chưa có thông báo nào.
+                    </p>
+                    <div class="notification-list" th:unless="${#lists.isEmpty(notifications)}">
+                        <form class="notification-entry-form"
+                              th:each="item : ${notifications}"
+                              th:action="@{/notifications/{id}/read(id=${item.id})}"
+                              method="post">
+                            <button class="notification-item"
+                                    type="submit"
+                                    th:classappend="${!item.read} ? 'unread' : ''">
+                                <span class="notification-icon" aria-hidden="true">CP</span>
+                                <span class="notification-body">
+                                    <span class="notification-text" th:text="${item.message}">Thông báo mẫu</span>
+                                    <span class="notification-time" th:text="${item.timeAgo}">Vừa xong</span>
+                                </span>
+                                <span class="notification-dot" th:if="${!item.read}" aria-hidden="true"></span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </details>
+            <details class="account-dropdown" th:if="${currentUser != null}">
+                <summary class="account-dropdown-trigger">
+                    <span class="account-avatar" aria-hidden="true" th:text="${#strings.substring(currentUser, 0, 1)}">S</span>
+                    <span class="visually-hidden" th:text="#{account.menu.openLabel}">Mở menu tài khoản</span>
+                </summary>
+                <div class="account-dropdown-panel">
+                    <div class="account-dropdown-profile">
+                        <span class="account-avatar account-dropdown-avatar" aria-hidden="true"
+                              th:text="${#strings.substring(currentUser, 0, 1)}">S</span>
+                        <div class="account-dropdown-user">
+                            <strong th:text="${currentUser}">student@example.com</strong>
+                            <span th:text="#{account.menu.subtitle}">Tài khoản CareerPath</span>
+                        </div>
+                    </div>
+                    <nav class="account-dropdown-nav" th:attr="aria-label=#{account.menu.label}">
+                        <a class="account-dropdown-item" th:href="@{/home/index}" th:text="#{nav.home}">Trang chủ</a>
+                        <a class="account-dropdown-item" th:href="@{/consultation/list}" th:text="#{nav.consultations}">Gói tư vấn</a>
+                        <a class="account-dropdown-item" th:if="${isStudent}" th:href="@{/cart}" th:text="#{nav.cart}">Giỏ hàng</a>
+                        <a class="account-dropdown-item" th:if="${isStudent}" th:href="@{/booking/list}" th:text="#{nav.bookings}">Lịch của tôi</a>
+                        <a class="account-dropdown-item" th:if="${isConsultant}" th:href="@{/consultant/schedule}" th:text="#{nav.consultantSchedule}">Lịch tư vấn</a>
+                        <a class="account-dropdown-item" th:if="${isAdmin}" th:href="@{/admin/bookings}" th:text="#{nav.adminBookings}">Quản lý booking</a>
+                        <a class="account-dropdown-item" th:if="${isAdmin}" th:href="@{/admin/catalog/packages}" th:text="#{nav.adminCatalog}">Quản lý danh mục</a>
+                        <a class="account-dropdown-item" th:if="${isAdmin}" th:href="@{/admin/accounts}" th:text="#{nav.adminAccounts}">Quản lý tài khoản</a>
+                        <a class="account-dropdown-item" th:if="${isStudent}" th:href="@{/booking/form}" th:text="#{nav.book}">Đặt lịch</a>
+                    </nav>
+                    <form class="account-dropdown-logout" th:action="@{/logout}" method="post">
+                        <button class="account-dropdown-item" type="submit" th:text="#{nav.logout}">Đăng xuất</button>
+                    </form>
+                </div>
+            </details>
+            <a class="btn btn-primary btn-sm" th:if="${currentUser == null or isStudent}" th:href="@{/booking/form}" th:text="#{nav.book}">Đặt lịch</a>
+        </div>
+    </div>
+</header>
+
+<aside class="sidebar-shell" th:fragment="sidebar(activePage)">
+    <nav class="sidebar-nav" th:attr="aria-label=#{nav.label}">
+        <a class="sidebar-link" th:href="@{/home/index}"
+           th:classappend="${activePage == 'home'} ? 'active' : ''" th:attr="aria-current=${activePage == 'home' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg>
+            <span th:text="#{nav.home}">Trang chủ</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/consultation/list}"
+           th:classappend="${activePage == 'consultations'} ? 'active' : ''" th:attr="aria-current=${activePage == 'consultations' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"></path><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"></path></svg>
+            <span th:text="#{nav.consultations}">Gói tư vấn</span>
+        </a>
+        <a class="sidebar-link" th:if="${isStudent}" th:href="@{/booking/list}"
+           th:classappend="${activePage == 'booking'} ? 'active' : ''" th:attr="aria-current=${activePage == 'booking' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18m-13 4h3m-3 3h7"></path></svg>
+            <span th:text="#{nav.bookings}">Lịch của tôi</span>
+        </a>
+        <a class="sidebar-link" th:if="${isStudent}" th:href="@{/cart}"
+           th:classappend="${activePage == 'cart'} ? 'active' : ''"
+           th:attr="aria-current=${activePage == 'cart' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+            <span th:text="#{nav.cart}">Giỏ hàng</span>
+        </a>
+        <a class="sidebar-link" th:if="${isConsultant}" th:href="@{/consultant/schedule}"
+           th:classappend="${activePage == 'consultantSchedule'} ? 'active' : ''"
+           th:attr="aria-current=${activePage == 'consultantSchedule' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4m8-4v4M3 10h18m-9 4h5m-5 3h3"></path></svg>
+            <span th:text="#{nav.consultantSchedule}">Lịch tư vấn</span>
+        </a>
+        <a class="sidebar-link" th:if="${isAdmin}" th:href="@{/admin/bookings}"
+           th:classappend="${activePage == 'adminBookings'} ? 'active' : ''"
+           th:attr="aria-current=${activePage == 'adminBookings' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4m8-4v4M3 10h18m-13 4h3m-3 3h7"></path></svg>
+            <span th:text="#{nav.adminBookings}">Quản lý booking</span>
+        </a>
+        <a class="sidebar-link" th:if="${isAdmin}" th:href="@{/admin/catalog/packages}"
+           th:classappend="${activePage == 'adminCatalog'} ? 'active' : ''"
+           th:attr="aria-current=${activePage == 'adminCatalog' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+            <span th:text="#{nav.adminCatalog}">Quản lý danh mục</span>
+        </a>
+        <a class="sidebar-link" th:if="${isAdmin}" th:href="@{/admin/accounts}"
+           th:classappend="${activePage == 'adminAccounts'} ? 'active' : ''"
+           th:attr="aria-current=${activePage == 'adminAccounts' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 19a6 6 0 0 1 12 0"></path><path d="M16 11h5m-2.5-2.5v5"></path></svg>
+            <span th:text="#{nav.adminAccounts}">Quản lý tài khoản</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/home/about}"
+           th:classappend="${activePage == 'about'} ? 'active' : ''" th:attr="aria-current=${activePage == 'about' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg>
+            <span th:text="#{nav.about}">Giới thiệu</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/home/help}"
+           th:classappend="${activePage == 'help'} ? 'active' : ''" th:attr="aria-current=${activePage == 'help' ? 'page' : null}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7m0 3h.01"></path></svg>
+            <span th:text="#{nav.help}">Trợ giúp</span>
+        </a>
+        <a class="sidebar-link" th:if="${currentUser == null}" th:href="@{/login}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+            <span th:text="#{nav.login}">Đăng nhập</span>
+        </a>
+        <form class="sidebar-logout" th:if="${currentUser != null}" th:action="@{/logout}" method="post">
+            <button class="sidebar-link" type="submit">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+                <span th:text="#{nav.logout}">Đăng xuất</span>
+            </button>
+        </form>
+    </nav>
+</aside>
+
+<th:block th:if="${content != null}" th:replace="${content}"></th:block>
+
+<footer class="site-footer" th:fragment="footer">
+    <div class="container footer-inner">
+        <div>
+            <a class="brand footer-brand" th:href="@{/home/index}">
+                <span class="brand-mark" aria-hidden="true">C</span>
+                <span>CareerPath</span>
+            </a>
+            <p th:text="#{footer.description}">Không gian để bạn tìm được bước đi tiếp theo.</p>
+        </div>
+        <span th:text="#{footer.copyright}">© CareerPath Booking Portal</span>
+    </div>
+</footer>
+</body>
+</html>

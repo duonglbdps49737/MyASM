@@ -1,0 +1,4 @@
+IF DB_ID(N'CareerPath') IS NULL
+BEGIN
+    EXEC (N'CREATE DATABASE [CareerPath]');
+END;

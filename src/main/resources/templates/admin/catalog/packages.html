@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{admin.catalog.packages.title}, 'adminCatalog', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <th:block th:replace="~{fragments/admin-catalog :: header('packages')}"></th:block>
+
+    <div class="admin-catalog-grid">
+        <section class="content-panel">
+            <h2 class="section-subtitle"
+                th:text="${packageForm.id != null} ? #{admin.catalog.packages.edit} : #{admin.catalog.packages.create}">
+                Thêm gói tư vấn
+            </h2>
+            <form th:action="@{/admin/catalog/packages}" th:object="${packageForm}" method="post" enctype="multipart/form-data">
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{imageUrl}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-code" th:text="#{admin.catalog.code}">Mã (code)</label>
+                        <input class="form-control" id="pkg-code" type="text" th:field="*{code}"
+                               th:classappend="${#fields.hasErrors('code')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-image-file" th:text="#{admin.catalog.package.imageUpload}">Ảnh gói tư vấn</label>
+                        <div class="admin-image-picker">
+                            <img class="admin-image-preview"
+                                 th:src="@{*{imageUrl}}"
+                                 th:alt="#{admin.catalog.package.imagePreviewAlt}">
+                            <div class="admin-image-picker-body">
+                                <input class="form-control"
+                                       id="pkg-image-file"
+                                       name="imageFile"
+                                       type="file"
+                                       accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                                       th:classappend="${#fields.hasErrors('imageUrl')} ? 'is-invalid' : ''">
+                                <div class="form-text" th:text="#{admin.catalog.package.imageHint}">
+                                    Chọn ảnh PNG, JPG hoặc WEBP tối đa 2MB. Để trống nếu giữ nguyên ảnh hiện tại.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('imageUrl')}" th:errors="*{imageUrl}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="pkg-cat" th:text="#{admin.catalog.tab.categories}">Danh mục</label>
+                        <select class="form-select" id="pkg-cat" th:field="*{categoryId}"
+                                th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid' : ''">
+                            <option value="" th:text="#{admin.catalog.package.chooseCategory}">Chọn danh mục</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}"
+                                    th:text="${cat.nameVi + ' / ' + cat.nameEn}">Danh mục</option>
+                        </select>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="pkg-con" th:text="#{booking.admin.consultant}">Chuyên viên</label>
+                        <select class="form-select" id="pkg-con" th:field="*{consultantId}"
+                                th:classappend="${#fields.hasErrors('consultantId')} ? 'is-invalid' : ''">
+                            <option value="" th:text="#{booking.consultant.choose}">Chọn chuyên viên</option>
+                            <option th:each="con : ${consultants}" th:value="${con.id}"
+                                    th:text="${con.fullName}">Chuyên viên</option>
+                        </select>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('consultantId')}" th:errors="*{consultantId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="pkg-price" th:text="#{package.price.label}">Chi phí (VND)</label>
+                        <input class="form-control" id="pkg-price" type="number" min="0" step="1000" th:field="*{price}"
+                               th:classappend="${#fields.hasErrors('price')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="pkg-duration" th:text="#{admin.catalog.package.durationMinutes}">Thời lượng (phút)</label>
+                        <input class="form-control" id="pkg-duration" type="number" min="1" max="480" th:field="*{durationMinutes}"
+                               th:classappend="${#fields.hasErrors('durationMinutes')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('durationMinutes')}" th:errors="*{durationMinutes}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-name-vi" th:text="#{admin.catalog.nameVi}">Tên (VI)</label>
+                        <input class="form-control" id="pkg-name-vi" type="text" th:field="*{nameVi}"
+                               th:classappend="${#fields.hasErrors('nameVi')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('nameVi')}" th:errors="*{nameVi}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-desc-vi" th:text="#{admin.catalog.descriptionVi}">Mô tả (VI)</label>
+                        <textarea class="form-control" id="pkg-desc-vi" rows="2" th:field="*{descriptionVi}"
+                                  th:classappend="${#fields.hasErrors('descriptionVi')} ? 'is-invalid' : ''"></textarea>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('descriptionVi')}" th:errors="*{descriptionVi}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-name-en" th:text="#{admin.catalog.nameEn}">Tên (EN)</label>
+                        <input class="form-control" id="pkg-name-en" type="text" th:field="*{nameEn}"
+                               th:classappend="${#fields.hasErrors('nameEn')} ? 'is-invalid' : ''">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('nameEn')}" th:errors="*{nameEn}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pkg-desc-en" th:text="#{admin.catalog.descriptionEn}">Mô tả (EN)</label>
+                        <textarea class="form-control" id="pkg-desc-en" rows="2" th:field="*{descriptionEn}"
+                                  th:classappend="${#fields.hasErrors('descriptionEn')} ? 'is-invalid' : ''"></textarea>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('descriptionEn')}" th:errors="*{descriptionEn}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" id="pkg-active" type="checkbox" th:field="*{active}">
+                            <label class="form-check-label" for="pkg-active" th:text="#{admin.catalog.active}">Đang hiển thị</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" id="pkg-featured" type="checkbox" th:field="*{featured}">
+                            <label class="form-check-label" for="pkg-featured" th:text="#{admin.catalog.featured}">Nổi bật</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions mt-3">
+                    <a class="btn btn-outline-secondary" th:if="${packageForm.id != null}" th:href="@{/admin/catalog/packages}" th:text="#{admin.catalog.cancelEdit}">Hủy sửa</a>
+                    <button class="btn btn-primary" type="submit" th:text="#{admin.catalog.save}">Lưu</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="table-panel">
+            <h2 class="section-subtitle" th:text="#{admin.catalog.packages.list}">Danh sách gói tư vấn</h2>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(packages)}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col" th:text="#{admin.catalog.code}">Mã</th>
+                        <th scope="col" th:text="#{booking.admin.package}">Gói tư vấn</th>
+                        <th scope="col" th:text="#{admin.catalog.tab.categories}">Danh mục</th>
+                        <th scope="col" th:text="#{booking.admin.consultant}">Chuyên viên</th>
+                        <th scope="col" th:text="#{package.price.label}">Chi phí</th>
+                        <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                        <th scope="col" th:text="#{booking.admin.actions}">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="pkg : ${packages}">
+                        <th scope="row" th:text="${pkg.code}">package-01</th>
+                        <td>
+                            <div class="admin-pkg-title">
+                                <img class="admin-table-thumb" th:src="@{${pkg.imageUrl}}" th:alt="${pkg.nameVi}">
+                                <div>
+                                    <div th:text="${pkg.nameVi}">Khám phá thế mạnh</div>
+                                    <div class="text-body-secondary small" th:text="${pkg.nameEn}">Discover strengths</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td th:text="${pkg.categoryName}">Định hướng</td>
+                        <td th:text="${pkg.consultantName}">Nguyễn Minh Anh</td>
+                        <td>
+                            <span th:text="${#numbers.formatDecimal(pkg.price, 0, 'COMMA', 0, 'POINT') + ' ₫'}">450,000 ₫</span>
+                            <div class="text-body-secondary small" th:text="#{package.duration(${pkg.durationMinutes})}">60 phút</div>
+                        </td>
+                        <td>
+                            <th:block th:replace="~{fragments/admin-catalog :: statusBadge(${pkg.active})}"></th:block>
+                            <span class="badge rounded-pill text-bg-info" th:if="${pkg.featured}" th:text="#{admin.catalog.featured}">Nổi bật</span>
+                        </td>
+                        <td>
+                            <div th:replace="~{fragments/admin-catalog :: rowActions('packages', ${pkg.id}, ${pkg.active})}"></div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

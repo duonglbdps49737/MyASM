@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{admin.catalog.consultants.title}, 'adminCatalog', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <th:block th:replace="~{fragments/admin-catalog :: header('consultants')}"></th:block>
+
+    <div class="admin-catalog-grid">
+        <section class="content-panel">
+            <h2 class="section-subtitle"
+                th:text="${consultantForm.id != null} ? #{admin.catalog.consultants.edit} : #{admin.catalog.consultants.create}">
+                Thêm chuyên viên
+            </h2>
+            <form th:action="@{/admin/catalog/consultants}" th:object="${consultantForm}" method="post">
+                <input type="hidden" th:field="*{id}">
+                <div class="mb-3">
+                    <label class="form-label" for="con-code" th:text="#{admin.catalog.code}">Mã (code)</label>
+                    <input class="form-control" id="con-code" type="text" th:field="*{code}"
+                           th:classappend="${#fields.hasErrors('code')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-fullName" th:text="#{auth.name}">Họ và tên</label>
+                    <input class="form-control" id="con-fullName" type="text" th:field="*{fullName}"
+                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-spec-vi" th:text="#{admin.catalog.consultant.specialtyVi}">Chuyên môn (VI)</label>
+                    <input class="form-control" id="con-spec-vi" type="text" th:field="*{specialtyVi}"
+                           th:classappend="${#fields.hasErrors('specialtyVi')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('specialtyVi')}" th:errors="*{specialtyVi}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-intro-vi" th:text="#{admin.catalog.consultant.introductionVi}">Giới thiệu (VI)</label>
+                    <textarea class="form-control" id="con-intro-vi" rows="2" th:field="*{introductionVi}"
+                              th:classappend="${#fields.hasErrors('introductionVi')} ? 'is-invalid' : ''"></textarea>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('introductionVi')}" th:errors="*{introductionVi}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-spec-en" th:text="#{admin.catalog.consultant.specialtyEn}">Chuyên môn (EN)</label>
+                    <input class="form-control" id="con-spec-en" type="text" th:field="*{specialtyEn}"
+                           th:classappend="${#fields.hasErrors('specialtyEn')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('specialtyEn')}" th:errors="*{specialtyEn}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-intro-en" th:text="#{admin.catalog.consultant.introductionEn}">Giới thiệu (EN)</label>
+                    <textarea class="form-control" id="con-intro-en" rows="2" th:field="*{introductionEn}"
+                              th:classappend="${#fields.hasErrors('introductionEn')} ? 'is-invalid' : ''"></textarea>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('introductionEn')}" th:errors="*{introductionEn}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="con-account" th:text="#{admin.catalog.consultant.account}">Tài khoản liên kết</label>
+                    <select class="form-select" id="con-account" th:field="*{accountId}"
+                            th:classappend="${#fields.hasErrors('accountId')} ? 'is-invalid' : ''">
+                        <option value="" th:text="#{admin.catalog.consultant.account.none}">-- Chưa gắn tài khoản --</option>
+                        <option th:each="acc : ${linkableAccounts}"
+                                th:value="${acc.id}"
+                                th:text="${acc.fullName + ' (' + acc.email + ')'}">Nguyễn Minh Anh (minhanh@careerpath.vn)</option>
+                    </select>
+                    <div class="form-text" th:text="#{admin.catalog.consultant.account.hint}">
+                        Gắn tài khoản để chuyên viên có thể đăng nhập xem và xử lý lịch tư vấn; vai trò CONSULTANT sẽ được cấp tự động.
+                    </div>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('accountId')}" th:errors="*{accountId}"></div>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" id="con-active" type="checkbox" th:field="*{active}">
+                    <label class="form-check-label" for="con-active" th:text="#{admin.catalog.active}">Đang hiển thị</label>
+                </div>
+                <div class="form-actions">
+                    <a class="btn btn-outline-secondary" th:if="${consultantForm.id != null}" th:href="@{/admin/catalog/consultants}" th:text="#{admin.catalog.cancelEdit}">Hủy sửa</a>
+                    <button class="btn btn-primary" type="submit" th:text="#{admin.catalog.save}">Lưu</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="table-panel">
+            <h2 class="section-subtitle" th:text="#{admin.catalog.consultants.list}">Danh sách chuyên viên</h2>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(consultants)}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col" th:text="#{admin.catalog.code}">Mã</th>
+                        <th scope="col" th:text="#{auth.name}">Họ và tên</th>
+                        <th scope="col" th:text="#{admin.catalog.consultant.account}">Tài khoản liên kết</th>
+                        <th scope="col" th:text="#{admin.catalog.consultant.specialtyVi}">Chuyên môn (VI)</th>
+                        <th scope="col" th:text="#{admin.catalog.consultant.specialtyEn}">Chuyên môn (EN)</th>
+                        <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                        <th scope="col" th:text="#{booking.admin.actions}">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="con : ${consultants}">
+                        <th scope="row" th:text="${con.code}">consultant-01</th>
+                        <td th:text="${con.fullName}">Nguyễn Minh Anh</td>
+                        <td>
+                            <span th:if="${con.accountEmail != null}" th:text="${con.accountEmail}">minhanh@careerpath.vn</span>
+                            <span class="text-body-secondary small" th:if="${con.accountEmail == null}" th:text="#{admin.catalog.consultant.account.unlinked}">Chưa liên kết</span>
+                        </td>
+                        <td th:text="${con.specialtyVi}">Tư vấn nghề nghiệp</td>
+                        <td th:text="${con.specialtyEn}">Career guidance</td>
+                        <td>
+                            <th:block th:replace="~{fragments/admin-catalog :: statusBadge(${con.active})}"></th:block>
+                        </td>
+                        <td>
+                            <div th:replace="~{fragments/admin-catalog :: rowActions('consultants', ${con.id}, ${con.active})}"></div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

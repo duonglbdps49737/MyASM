@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Career direction illustration</title>
+  <desc id="desc">A winding path through soft green hills toward a rising sun.</desc>
+  <rect width="800" height="600" fill="#e9eee8"/>
+  <circle cx="594" cy="158" r="78" fill="#e4b56f"/>
+  <path d="M0 364c115-73 228-71 348 5 98 62 204 56 452-30v261H0z" fill="#bccfc2"/>
+  <path d="M0 445c130-56 239-36 343 27 108 65 244 37 457-57v185H0z" fill="#7ca397"/>
+  <path d="M386 600c-28-98-5-160 63-205 44-30 81-66 89-120 41 54 31 105-23 154-53 48-69 104-53 171z" fill="#f4ead4"/>
+  <path d="M548 276l64-43 63 43v78H548z" fill="#fffaf0" stroke="#286e67" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M580 276v-40h64v40M612 300v54" fill="none" stroke="#286e67" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="139" cy="160" r="10" fill="#286e67"/><circle cx="177" cy="128" r="6" fill="#c78b3d"/><circle cx="214" cy="163" r="8" fill="#286e67"/>
+</svg>

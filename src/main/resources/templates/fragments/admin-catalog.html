@@ -1,0 +1,52 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="header(activeTab)">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{booking.admin.eyebrow}">Quản trị</p>
+        <h1 th:text="#{admin.catalog.title}">Quản lý danh mục tư vấn</h1>
+        <p th:text="#{admin.catalog.intro}">Thêm, cập nhật nội dung song ngữ VI/EN và bật/tắt trạng thái hiển thị.</p>
+    </section>
+
+    <nav class="admin-filter-bar" th:attr="aria-label=#{admin.catalog.navLabel}">
+        <a class="btn btn-sm"
+           th:classappend="${activeTab == 'packages'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:href="@{/admin/catalog/packages}" th:text="#{admin.catalog.tab.packages}">Gói tư vấn</a>
+        <a class="btn btn-sm"
+           th:classappend="${activeTab == 'consultants'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:href="@{/admin/catalog/consultants}" th:text="#{admin.catalog.tab.consultants}">Chuyên viên</a>
+        <a class="btn btn-sm"
+           th:classappend="${activeTab == 'categories'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:href="@{/admin/catalog/categories}" th:text="#{admin.catalog.tab.categories}">Danh mục</a>
+    </nav>
+
+    <div class="alert alert-success" role="status" th:if="${catalogSaved}" th:text="#{admin.catalog.saved}">
+        Đã lưu thông tin danh mục.
+    </div>
+    <div class="alert alert-success" role="status" th:if="${catalogStatusUpdated}" th:text="#{admin.catalog.statusUpdated}">
+        Đã cập nhật trạng thái hiển thị.
+    </div>
+    <div class="alert alert-warning" role="status" th:if="${catalogNotFound}" th:text="#{admin.catalog.notFound}">
+        Không tìm thấy mục cần cập nhật.
+    </div>
+    <div class="alert alert-danger" role="alert" th:if="${catalogImageTooLarge}" th:text="#{admin.catalog.package.image.tooLarge}">
+        Ảnh tải lên vượt quá dung lượng tối đa 2MB.
+    </div>
+</th:block>
+
+<th:block th:fragment="statusBadge(active)">
+    <span class="badge rounded-pill text-bg-success" th:if="${active}" th:text="#{admin.catalog.status.active}">Hoạt động</span>
+    <span class="badge rounded-pill text-bg-secondary" th:unless="${active}" th:text="#{admin.catalog.status.inactive}">Đã ẩn</span>
+</th:block>
+
+<div class="admin-status-buttons" th:fragment="rowActions(section, id, active)">
+    <a class="btn btn-sm btn-outline-primary"
+       th:href="@{/admin/catalog/{section}/{id}/edit(section=${section}, id=${id})}"
+       th:text="#{admin.catalog.edit}">Sửa</a>
+    <form th:action="@{/admin/catalog/{section}/{id}/toggle-active(section=${section}, id=${id})}" method="post">
+        <button class="btn btn-sm btn-outline-secondary" type="submit"
+                th:text="${active} ? #{admin.catalog.deactivate} : #{admin.catalog.activate}">Ẩn</button>
+    </form>
+</div>
+</body>
+</html>

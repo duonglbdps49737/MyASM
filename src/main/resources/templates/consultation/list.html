@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{consultation.list.title}, 'consultations', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{consultation.list.eyebrow}">Danh mục tư vấn</p>
+        <h1 th:text="#{consultation.list.title}">Các gói tư vấn</h1>
+        <p th:text="#{consultation.list.description}">Chọn một chủ đề phù hợp với mục tiêu hiện tại của bạn.</p>
+    </section>
+
+    <section class="filter-panel" th:attr="aria-label=#{consultation.filters.label}">
+        <form class="search-form" th:action="@{/consultation/list}" method="get">
+            <label class="visually-hidden" for="keyword" th:text="#{consultation.search.label}">Tìm kiếm gói tư vấn</label>
+            <input class="form-control" id="keyword" name="keyword" type="search"
+                   th:value="${keyword}" th:placeholder="#{consultation.search.placeholder}">
+            <input type="hidden" name="categoryId" th:if="${categoryId != null}" th:value="${categoryId}">
+            <input type="hidden" name="min" th:if="${!#strings.isEmpty(minPrice)}" th:value="${minPrice}">
+            <input type="hidden" name="max" th:if="${!#strings.isEmpty(maxPrice)}" th:value="${maxPrice}">
+            <input type="hidden" name="sort" th:if="${sort != null and sort != 'default'}" th:value="${sort}">
+            <button class="btn btn-primary" type="submit" th:text="#{common.search}">Tìm kiếm</button>
+        </form>
+        <div class="filter-row">
+            <div class="category-filters" th:attr="aria-label=#{consultation.categoryFilter.label}">
+                <a class="filter-chip" th:classappend="${categoryId == null} ? 'selected' : ''"
+                   th:href="@{/consultation/list(keyword=${#strings.isEmpty(keyword) ? null : keyword}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice}, sort=${sort})}"
+                   th:text="#{consultation.filter.all}">Tất cả</a>
+                <a class="filter-chip" th:each="category : ${categories}"
+                   th:classappend="${categoryId != null and categoryId == category.id} ? 'selected' : ''"
+                   th:href="@{/consultation/list(categoryId=${category.id}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice}, sort=${sort})}"
+                   th:text="${category.name}">Danh mục</a>
+            </div>
+            <form class="price-form" th:action="@{/consultation/list}" method="get">
+                <input type="hidden" name="keyword" th:if="${!#strings.isEmpty(keyword)}" th:value="${keyword}">
+                <input type="hidden" name="categoryId" th:if="${categoryId != null}" th:value="${categoryId}">
+                <label class="visually-hidden" for="minPrice" th:text="#{consultation.filter.minPrice}">Giá từ</label>
+                <input class="form-control" id="minPrice" name="min" type="number" min="0" step="50000"
+                       th:value="${minPrice}" th:placeholder="#{consultation.filter.minPrice}">
+                <span aria-hidden="true">–</span>
+                <label class="visually-hidden" for="maxPrice" th:text="#{consultation.filter.maxPrice}">Đến giá</label>
+                <input class="form-control" id="maxPrice" name="max" type="number" min="0" step="50000"
+                       th:value="${maxPrice}" th:placeholder="#{consultation.filter.maxPrice}">
+                <label class="visually-hidden" for="sortSelect" th:text="#{consultation.sort.label}">Sắp xếp theo</label>
+                <select class="form-select" id="sortSelect" name="sort">
+                    <option value="default" th:selected="${sort == null or sort == 'default'}" th:text="#{consultation.sort.default}">Mặc định</option>
+                    <option value="priceAsc" th:selected="${sort == 'priceAsc'}" th:text="#{consultation.sort.priceAsc}">Giá tăng dần</option>
+                    <option value="priceDesc" th:selected="${sort == 'priceDesc'}" th:text="#{consultation.sort.priceDesc}">Giá giảm dần</option>
+                    <option value="newest" th:selected="${sort == 'newest'}" th:text="#{consultation.sort.newest}">Mới nhất</option>
+                    <option value="popular" th:selected="${sort == 'popular'}" th:text="#{consultation.sort.popular}">Phổ biến nhất</option>
+                </select>
+                <button class="btn btn-outline-primary" type="submit" th:text="#{consultation.filter.priceButton}">Lọc giá</button>
+            </form>
+        </div>
+        <a class="clear-filters" th:href="@{/consultation/list}" th:text="#{common.clearFilters}">Xóa bộ lọc</a>
+    </section>
+
+    <section class="results-section">
+        <div class="results-heading">
+            <h2 th:text="#{consultation.results.title}">Gói tư vấn phù hợp</h2>
+            <span class="result-count" th:text="|${totalElements != null ? totalElements : #lists.size(packages)} #{consultation.results.count}|">6 kết quả</span>
+        </div>
+        <div class="row g-4" th:unless="${#lists.isEmpty(packages)}">
+            <div class="col-md-6 col-xl-4" th:each="item : ${packages}">
+                <div th:replace="~{fragments/package-card :: card(${item})}"></div>
+            </div>
+        </div>
+        <nav class="mt-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+             th:if="${packagePage != null and packagePage.totalPages > 1}"
+             th:attr="aria-label=#{pagination.label}">
+            <span class="text-body-secondary small"
+                  th:text="#{pagination.summary(${packagePage.number + 1}, ${packagePage.totalPages}, ${packagePage.totalElements})}">
+                Trang 1 / 2 · Tổng 9 gói
+            </span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" th:classappend="${packagePage.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/consultation/list(page=0, sort=${sort}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, categoryId=${categoryId}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice})}"
+                       th:text="#{pagination.first}">Đầu</a>
+                </li>
+                <li class="page-item" th:classappend="${!packagePage.hasPrevious()} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/consultation/list(page=${packagePage.number > 0 ? packagePage.number - 1 : 0}, sort=${sort}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, categoryId=${categoryId}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice})}"
+                       th:text="#{pagination.previous}">Trước</a>
+                </li>
+                <li class="page-item" th:classappend="${!packagePage.hasNext()} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/consultation/list(page=${packagePage.hasNext() ? packagePage.number + 1 : packagePage.totalPages - 1}, sort=${sort}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, categoryId=${categoryId}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice})}"
+                       th:text="#{pagination.next}">Sau</a>
+                </li>
+                <li class="page-item" th:classappend="${packagePage.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/consultation/list(page=${packagePage.totalPages - 1}, sort=${sort}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, categoryId=${categoryId}, min=${#strings.isEmpty(minPrice) ? null : minPrice}, max=${#strings.isEmpty(maxPrice) ? null : maxPrice})}"
+                       th:text="#{pagination.last}">Cuối</a>
+                </li>
+            </ul>
+        </nav>
+        <div class="empty-state" th:if="${#lists.isEmpty(packages)}" role="status">
+            <span class="empty-mark" aria-hidden="true">?</span>
+            <h2 th:text="#{consultation.empty.title}">Chưa tìm thấy gói phù hợp</h2>
+            <p th:text="#{consultation.empty.description}">Thử thay đổi từ khóa hoặc khoảng giá rồi tìm lại nhé.</p>
+            <a class="btn btn-outline-primary" th:href="@{/consultation/list}" th:text="#{common.clearFilters}">Xóa bộ lọc</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

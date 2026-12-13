@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{consultation.detail.title}, 'consultations', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <nav class="breadcrumb-line" th:attr="aria-label=#{common.breadcrumb}">
+        <a th:href="@{/home/index}" th:text="#{nav.home}">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <a th:href="@{/consultation/list}" th:text="#{nav.consultations}">Gói tư vấn</a>
+        <span aria-hidden="true">/</span>
+        <span th:text="${consultationPackage.name}">Chi tiết</span>
+    </nav>
+
+    <div class="detail-layout">
+        <div class="detail-main-column">
+            <section class="detail-hero-panel">
+                <div class="detail-badges">
+                    <a class="detail-category-pill"
+                       th:href="@{/consultation/category/{id}(id=${consultationPackage.category.id})}"
+                       th:text="${consultationPackage.category.name}">Loại tư vấn</a>
+                    <span class="badge rounded-pill text-bg-info"
+                          th:if="${consultationPackage.featured}"
+                          th:text="#{admin.catalog.featured}">Nổi bật</span>
+                    <span class="availability-active"
+                          th:if="${consultationPackage.active}"
+                          th:text="#{package.status.active}">Đang nhận lịch</span>
+                </div>
+                <h1 th:text="${consultationPackage.name}">Tên gói tư vấn</h1>
+                <p class="detail-description" th:text="${consultationPackage.description}">Mô tả gói tư vấn.</p>
+
+                <div class="detail-stat-grid">
+                    <div class="detail-stat-box">
+                        <span th:text="#{package.duration.label}">Thời lượng</span>
+                        <strong th:text="#{package.duration(${consultationPackage.durationMinutes})}">60 phút</strong>
+                    </div>
+                    <div class="detail-stat-box">
+                        <span th:text="#{consultation.detail.bookingsCount}">Lượt đã đặt</span>
+                        <strong th:text="#{consultation.detail.bookingsValue(${consultationPackage.bookingCount})}">0 lượt</strong>
+                    </div>
+                    <div class="detail-stat-box">
+                        <span th:text="#{package.consultant.label}">Chuyên viên</span>
+                        <strong th:text="${consultationPackage.consultant.name}">Nguyễn Minh Anh</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-panel detail-section-card">
+                <p class="eyebrow" th:text="#{consultation.detail.process.eyebrow}">Lộ trình buổi tư vấn</p>
+                <h2 class="section-subtitle" th:text="#{consultation.detail.process.title}">Buổi tư vấn diễn ra như thế nào?</h2>
+                <div class="detail-steps-grid">
+                    <article class="detail-step-item">
+                        <span class="detail-step-num">1</span>
+                        <div>
+                            <h3 th:text="#{consultation.detail.step1.title}">Chọn lịch &amp; gửi mục tiêu</h3>
+                            <p th:text="#{consultation.detail.step1.desc}">Chọn ngày, khung giờ mong muốn và ghi chú vấn đề bạn cần giải đáp.</p>
+                        </div>
+                    </article>
+                    <article class="detail-step-item">
+                        <span class="detail-step-num">2</span>
+                        <div>
+                            <h3 th:text="#{consultation.detail.step2.title}">Xác nhận lịch hẹn</h3>
+                            <p th:text="#{consultation.detail.step2.desc}">Quản trị viên rà soát yêu cầu và gửi thông báo xác nhận ngay trên cổng thông tin.</p>
+                        </div>
+                    </article>
+                    <article class="detail-step-item">
+                        <span class="detail-step-num">3</span>
+                        <div>
+                            <h3 th:text="#{consultation.detail.step3.title}">Trao đổi 1:1 &amp; định hướng</h3>
+                            <p th:text="#{consultation.detail.step3.desc}">Làm việc trực tiếp cùng chuyên viên để thống nhất kế hoạch hành động tiếp theo.</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="content-panel detail-section-card"
+                     th:if="${!#strings.isEmpty(consultationPackage.category.description)}">
+                <p class="eyebrow" th:text="#{consultation.detail.topic.eyebrow}">Chủ đề tư vấn</p>
+                <h2 class="section-subtitle" th:text="${consultationPackage.category.name}">Định hướng nghề nghiệp</h2>
+                <p class="mb-0 text-body-secondary" th:text="${consultationPackage.category.description}">Mô tả chủ đề.</p>
+            </section>
+
+            <section class="consultant-profile detail-consultant-card">
+                <div class="consultant-avatar" th:text="${#strings.substring(consultationPackage.consultant.name, 0, 1)}">N</div>
+                <div class="detail-consultant-copy">
+                    <p class="eyebrow" th:text="#{package.consultant.label}">Chuyên viên phụ trách</p>
+                    <h2 th:text="${consultationPackage.consultant.name}">Nguyễn Minh Anh</h2>
+                    <p class="consultant-specialty"
+                       th:text="${consultationPackage.consultant.specialty}">Tư vấn nghề nghiệp</p>
+                    <p class="mb-3" th:text="${consultationPackage.consultant.introduction}">Giới thiệu chuyên viên.</p>
+                    <a class="btn btn-outline-primary btn-sm"
+                       th:if="${currentUser == null or isStudent}"
+                       th:href="@{/booking/form(packageId=${consultationPackage.id})}"
+                       th:text="#{consultation.detail.bookWithConsultant}">Đặt lịch với chuyên viên này</a>
+                </div>
+            </section>
+        </div>
+
+        <aside class="detail-sidebar-card">
+            <div class="detail-visual detail-sidebar-media">
+                <img th:src="@{${consultationPackage.image}}"
+                     th:alt="${consultationPackage.name}">
+                <span class="category-label" th:text="${consultationPackage.category.name}">Loại tư vấn</span>
+            </div>
+            <div class="detail-sidebar-body">
+                <p class="detail-price-label" th:text="#{package.price.label}">Chi phí</p>
+                <div class="detail-price-value"
+                     th:text="${#numbers.formatInteger(consultationPackage.price, 0, 'POINT')} + ' ₫'">450.000 ₫</div>
+                <a class="btn btn-primary btn-lg w-100"
+                   th:if="${currentUser == null or isStudent}"
+                   th:href="@{/booking/form(packageId=${consultationPackage.id})}"
+                   th:text="#{consultation.detail.book}">Đặt lịch tư vấn</a>
+                <form class="mt-2" th:if="${isStudent}" th:action="@{/cart/items}" method="post">
+                    <input type="hidden" name="packageId" th:value="${consultationPackage.id}">
+                    <button class="btn btn-outline-primary w-100" type="submit" th:text="#{cart.add}">Thêm vào giỏ</button>
+                </form>
+                <a class="btn btn-outline-secondary w-100 mt-2"
+                   th:href="@{/consultation/category/{id}(id=${consultationPackage.category.id})}"
+                   th:text="#{consultation.detail.moreInCategory}">Xem thêm gói cùng chủ đề</a>
+
+                <ul class="detail-benefits">
+                    <li th:text="#{consultation.detail.benefit1}">Trao đổi trực tiếp 1:1 cùng chuyên viên phụ trách</li>
+                    <li th:text="#{consultation.detail.benefit2}">Thời lượng tiêu chuẩn dành riêng cho mục tiêu của bạn</li>
+                    <li th:text="#{consultation.detail.benefit3}">Gửi ghi chú &amp; chọn khung giờ linh hoạt</li>
+                    <li th:text="#{consultation.detail.benefit4}">Nhận thông báo ngay khi lịch hẹn được xác nhận</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <section class="section-block related-section" th:if="${!#lists.isEmpty(relatedPackages)}">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow" th:text="#{consultation.related.eyebrow}">Có thể bạn cũng quan tâm</p>
+                <h2 th:text="#{consultation.related.title}">Gói cùng chủ đề</h2>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-4" th:each="item : ${relatedPackages}">
+                <div th:replace="~{fragments/package-card :: card(${item})}"></div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

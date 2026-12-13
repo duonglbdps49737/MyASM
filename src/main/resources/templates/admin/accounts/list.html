@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{admin.accounts.title}, 'adminAccounts', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{booking.admin.eyebrow}">Quản trị</p>
+        <h1 th:text="#{admin.accounts.title}">Quản lý tài khoản &amp; phân quyền</h1>
+        <p th:text="#{admin.accounts.intro}">Xem danh sách tài khoản và gán hoặc thu hồi vai trò STUDENT / ADMIN.</p>
+    </section>
+
+    <section class="filter-panel">
+        <form class="search-form" th:action="@{/admin/accounts}" method="get">
+            <label class="visually-hidden" for="account-keyword" th:text="#{admin.accounts.searchLabel}">Tìm tài khoản</label>
+            <input class="form-control" id="account-keyword" name="keyword" type="search"
+                   th:value="${keyword}" th:placeholder="#{admin.accounts.searchPlaceholder}">
+            <button class="btn btn-primary" type="submit" th:text="#{common.search}">Tìm kiếm</button>
+            <a class="btn btn-outline-secondary" th:if="${!#strings.isEmpty(keyword)}" th:href="@{/admin/accounts}" th:text="#{common.clearFilters}">Xóa bộ lọc</a>
+        </form>
+    </section>
+
+    <div class="alert alert-success" role="status" th:if="${accountRoleUpdated}" th:text="#{admin.accounts.updated}">
+        Đã cập nhật vai trò tài khoản.
+    </div>
+    <div class="alert alert-danger" role="alert" th:if="${accountRoleErrorKey != null}" th:text="${#messages.msg(accountRoleErrorKey)}">
+        Không thể cập nhật vai trò.
+    </div>
+
+    <section class="table-panel" th:if="${!#lists.isEmpty(accounts)}">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{booking.list.code}">Mã</th>
+                    <th scope="col" th:text="#{auth.name}">Họ và tên</th>
+                    <th scope="col" th:text="#{auth.email}">Email</th>
+                    <th scope="col" th:text="#{admin.accounts.createdAt}">Ngày tạo</th>
+                    <th scope="col" th:text="#{admin.accounts.roles}">Vai trò</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="account : ${accounts}">
+                    <th scope="row" th:text="${account.id}">1</th>
+                    <td th:text="${account.fullName}">Nguyễn Văn A</td>
+                    <td th:text="${account.email}">student@example.com</td>
+                    <td th:text="${account.createdAt != null ? #temporals.format(account.createdAt, 'yyyy-MM-dd HH:mm') : '—'}">2026-12-11 09:00</td>
+                    <td>
+                        <form class="admin-role-form" th:action="@{/admin/accounts/{id}/roles(id=${account.id})}" method="post">
+                            <div class="admin-role-checks">
+                                <label class="form-check form-check-inline" th:each="roleCode : ${availableRoles}">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           name="roles"
+                                           th:value="${roleCode}"
+                                           th:checked="${account.hasRole(roleCode)}">
+                                    <span class="form-check-label" th:text="${roleCode}">STUDENT</span>
+                                </label>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{admin.accounts.saveRoles}">Lưu vai trò</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(accounts)}" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2 th:text="#{admin.accounts.empty.title}">Không tìm thấy tài khoản</h2>
+        <p th:text="#{admin.accounts.empty.description}">Thử thay đổi từ khóa tìm kiếm.</p>
+    </div>
+</main>
+</body>
+</html>

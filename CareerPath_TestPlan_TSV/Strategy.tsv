@@ -1,0 +1,6 @@
+﻿Module	Kỹ thuật	Lý do	BR tham chiếu
+Catalog/search	EP; BVA	Phân vùng keyword/category/active; kiểm tra biên min/max và giá.	BR-CAT-*, BR-QUERY-*
+Account/booking	EP; BVA; Error Guessing	Email/password/ngày/ghi chú có rule bắt buộc hoặc giới hạn; đoán lỗi duplicate và mismatch package-consultant.	BR-AUTH-*, BR-BOOK-*
+Cart/booking status	Decision Table; State Transition; Error Guessing	Tổ hợp role/checkout và các trạng thái NEW/CONFIRMED/DONE/CANCELLED; thử session hết hạn/submit lặp.	BR-CART-*, BR-BOOK-*
+Admin/data/query	EP; BVA; Error Guessing	CRUD/filter và pagination; thử trang đầu/cuối, page size 6, xóa category đang được tham chiếu.	BR-ADMIN-*, BR-DATA-*, BR-QUERY-*
+Security/report	Decision Table; EP; BVA	Role×URL; user có/không có booking; dữ liệu rỗng và giới hạn top-10.	BR-SEC-*, BR-REPORT-*, BR-LOG-*

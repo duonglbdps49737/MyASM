@@ -1,0 +1,9 @@
+﻿BR-ID	TC-ID	Kết quả bao phủ / lý do chưa test
+BR-AUTH-01	—	Chưa có test đạt yêu cầu: Assignment yêu cầu /account/sign-up; code map /register. Cần chốt route chuẩn.
+BR-AUTH-08	TC-AUTH-001–005	Positive/negative; kiểm tra max-1/max/max+1, blank và sai format.
+BR-AUTH-09	TC-AUTH-006–012	Positive/negative; min-1/min/min+1/max-1/max/max+1 và mismatch.
+BR-AUTH-10	TC-AUTH-013–015	Positive/negative; kiểm tra 71/72/73 byte UTF-8.
+BR-AUTH-11	TC-AUTH-018–021	Positive: normalize/trim/hash; negative: duplicate email.
+BR-AUTH-13	TC-AUTH-016–017	Kiểm tra POST route hiện tại và mapping mismatch.
+BR-AUTH-02–07	—	Không thuộc createAccount(): login/logout, trạng thái account, profile, password reset và UI.
+BR-AUTH-12	—	Không thuộc createAccount(); role được gán trong loadUserByUsername().

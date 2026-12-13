@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{cart.title}, 'cart', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{cart.eyebrow}">Giỏ đặt lịch</p>
+        <h1 th:text="#{cart.title}">Giỏ tư vấn của bạn</h1>
+        <p th:text="#{cart.intro}">Chọn các gói muốn đặt rồi nhập lịch riêng cho từng gói ở bước tiếp theo.</p>
+    </section>
+
+    <div class="alert alert-success" role="status" th:if="${cartItemAdded}" th:text="#{cart.added}">Đã thêm gói vào giỏ.</div>
+    <div class="alert alert-info" role="status" th:if="${cartItemDuplicate}" th:text="#{cart.duplicate}">Gói này đã có trong giỏ.</div>
+    <div class="alert alert-warning" role="status" th:if="${cartPackageUnavailable}" th:text="#{cart.unavailable}">Gói này hiện không hoạt động.</div>
+    <div class="alert alert-success" role="status" th:if="${cartItemRemoved}" th:text="#{cart.removed}">Đã xóa gói khỏi giỏ.</div>
+    <div class="alert alert-info" role="status" th:if="${cartItemMissing}" th:text="#{cart.itemMissing}">Gói không còn trong giỏ hiện tại.</div>
+    <div class="alert alert-success" role="status" th:if="${checkoutComplete}" th:text="#{cart.checkoutComplete}">Đã gửi yêu cầu đặt lịch.</div>
+    <div class="alert alert-warning" role="status" th:if="${cartEmptyCheckout}" th:text="#{cart.emptyCheckout}">Giỏ trống, hãy thêm gói trước khi đặt lịch.</div>
+    <div class="alert alert-warning" role="status" th:if="${cartUnavailableCheckout}" th:text="#{cart.unavailableCheckout}">Hãy kiểm tra lại các gói trong giỏ.</div>
+    <div class="alert alert-warning" role="status" th:if="${cartChangedCheckout}" th:text="#{cart.changedCheckout}">Giỏ đã thay đổi; hãy kiểm tra lại trước khi đặt lịch.</div>
+
+    <section class="cart-items-panel" th:if="${!#lists.isEmpty(cart.items)}">
+        <article class="cart-item" th:each="item : ${cart.items}">
+            <a class="cart-item-image" th:href="@{/consultation/detail/{id}(id=${item.packageId})}"
+               th:attr="aria-label=${item.name}">
+                <img th:src="@{${item.image}}" th:alt="${item.name}">
+            </a>
+            <div class="cart-item-copy">
+                <p class="eyebrow" th:text="${item.categoryName}">Chủ đề</p>
+                <h2><a th:href="@{/consultation/detail/{id}(id=${item.packageId})}"
+                       th:text="${item.name}">Tên package</a></h2>
+                <p class="text-body-secondary mb-1">
+                    <span th:text="${item.consultantName}">Chuyên viên</span>
+                    <span aria-hidden="true"> · </span>
+                    <span th:text="#{package.duration(${item.durationMinutes})}">60 phút</span>
+                </p>
+                <span class="badge text-bg-warning" th:if="${!item.active}" th:text="#{cart.inactive}">Tạm ngưng</span>
+            </div>
+            <div class="cart-item-price">
+                <strong th:text="${#numbers.formatInteger(item.price, 0, 'POINT')} + ' ₫'">450.000 ₫</strong>
+                <form th:action="@{/cart/items/{id}/remove(id=${item.id})}" method="post">
+                    <button class="btn btn-sm btn-outline-danger" type="submit" th:text="#{cart.remove}">Xóa</button>
+                </form>
+            </div>
+        </article>
+
+        <div class="cart-summary">
+            <div>
+                <span th:text="#{cart.subtotal(${cart.itemCount})}">Tạm tính (0 gói)</span>
+                <strong th:text="${#numbers.formatInteger(cart.total, 0, 'POINT')} + ' ₫'">0 ₫</strong>
+            </div>
+            <p class="text-body-secondary" th:if="${!cart.canCheckout()}" th:text="#{cart.removeInactiveHint}">
+                Hãy xóa các gói đang tạm ngưng trước khi tiếp tục.
+            </p>
+            <div class="form-actions">
+                <a class="btn btn-outline-secondary" th:href="@{/consultation/list}" th:text="#{cart.continueShopping}">Chọn thêm gói</a>
+                <a class="btn btn-primary" th:if="${cart.canCheckout()}" th:href="@{/booking/checkout}" th:text="#{cart.checkout}">Tiếp tục đặt lịch</a>
+                <button class="btn btn-primary" type="button" disabled th:if="${!cart.canCheckout()}" th:text="#{cart.checkout}">Tiếp tục đặt lịch</button>
+            </div>
+        </div>
+    </section>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(cart.items)}" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2 th:text="#{cart.empty.title}">Giỏ của bạn đang trống</h2>
+        <p th:text="#{cart.empty.description}">Duyệt danh mục và thêm gói phù hợp.</p>
+        <a class="btn btn-primary" th:href="@{/consultation/list}" th:text="#{cart.continueShopping}">Xem các gói tư vấn</a>
+    </div>
+</main>
+</body>
+</html>

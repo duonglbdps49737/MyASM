@@ -1,0 +1,97 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="statusBadge(status)">
+    <span class="badge rounded-pill text-bg-warning" th:if="${status == 'PENDING'}" th:text="#{booking.status.pending}">Chờ xử lý</span>
+    <span class="badge rounded-pill text-bg-success" th:if="${status == 'CONFIRMED'}" th:text="#{booking.status.confirmed}">Đã xác nhận</span>
+    <span class="badge rounded-pill text-bg-secondary" th:if="${status == 'REJECTED'}" th:text="#{booking.status.rejected}">Từ chối</span>
+</th:block>
+
+<th:block th:fragment="decisionAlerts">
+    <div class="alert alert-success" role="status" th:if="${bookingStatusUpdated}" th:text="#{booking.admin.updated}">
+        Đã cập nhật trạng thái booking.
+    </div>
+    <div class="alert alert-warning" role="status" th:if="${bookingStatusStale}" th:text="#{booking.admin.stale}">
+        Booking không còn ở trạng thái chờ xử lý hoặc không tồn tại.
+    </div>
+    <div class="alert alert-danger" role="alert" th:if="${bookingNoteTooLong}" th:text="#{booking.admin.noteTooLong}">
+        Ghi chú xử lý không được vượt quá 500 ký tự.
+    </div>
+</th:block>
+
+<div class="table-responsive" th:fragment="bookingItemsTable(items)">
+    <table class="table align-middle">
+        <thead>
+        <tr>
+            <th scope="col" th:text="#{booking.admin.package}">Gói tư vấn</th>
+            <th scope="col" th:text="#{booking.admin.consultant}">Chuyên viên</th>
+            <th scope="col" th:text="#{package.price.label}">Chi phí</th>
+            <th scope="col" th:text="#{package.duration.label}">Thời lượng</th>
+            <th scope="col" th:text="#{booking.admin.date}">Ngày / giờ</th>
+            <th scope="col" th:text="#{booking.admin.note}">Ghi chú</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td th:text="${item.packageName}">Gói tư vấn</td>
+            <td th:text="${item.consultantName}">Chuyên viên</td>
+            <td th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT') + ' VND'}">450,000 VND</td>
+            <td th:text="#{package.duration(${item.durationMinutes})}">60 phút</td>
+            <td th:text="${item.preferredDate + ' · ' + item.preferredTime}">2026-12-20 · 09:00–11:00</td>
+            <td th:text="${#strings.isEmpty(item.note) ? '—' : item.note}">—</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="admin-detail-decision" th:fragment="detailDecisionForm(booking, actionUrl)" th:if="${booking.status == 'PENDING'}">
+    <h3 class="section-subtitle" th:text="#{booking.admin.actions}">Thao tác</h3>
+    <form class="admin-status-form" th:action="${actionUrl}" method="post">
+        <input type="hidden" name="returnTo" value="detail">
+        <label class="form-label" for="booking-decision-note" th:text="#{booking.admin.decisionNote}">Ghi chú xử lý</label>
+        <textarea class="form-control"
+                  id="booking-decision-note"
+                  name="note"
+                  rows="2"
+                  maxlength="500"
+                  th:placeholder="#{booking.admin.notePlaceholder}"></textarea>
+        <div class="admin-status-buttons">
+            <button class="btn btn-success" type="submit" name="status" value="CONFIRMED" th:text="#{booking.admin.confirm}">Xác nhận</button>
+            <button class="btn btn-outline-danger" type="submit" name="status" value="REJECTED" th:text="#{booking.admin.reject}">Từ chối</button>
+        </div>
+    </form>
+</div>
+
+<section class="table-panel" th:fragment="statusHistoryPanel(history)">
+    <h2 class="section-subtitle" th:text="#{booking.admin.history.title}">Lịch sử thay đổi trạng thái</h2>
+    <div class="table-responsive" th:if="${!#lists.isEmpty(history)}">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{booking.admin.history.transition}">Chuyển trạng thái</th>
+                <th scope="col" th:text="#{booking.admin.history.actor}">Người thực hiện</th>
+                <th scope="col" th:text="#{booking.admin.history.time}">Thời gian</th>
+                <th scope="col" th:text="#{booking.admin.note}">Ghi chú</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="entry : ${history}">
+                <td>
+                    <span th:text="${entry.fromStatus != null ? entry.fromStatus + ' → ' + entry.toStatus : entry.toStatus}">PENDING</span>
+                </td>
+                <td>
+                    <div th:text="${entry.changedByName}">Admin</div>
+                    <div class="text-body-secondary small" th:text="${entry.changedByEmail}">admin@example.com</div>
+                </td>
+                <td th:text="${entry.changedAt != null ? #temporals.format(entry.changedAt, 'yyyy-MM-dd HH:mm') : '—'}">2026-12-11 10:00</td>
+                <td th:text="${#strings.isEmpty(entry.note) ? '—' : entry.note}">—</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="text-body-secondary mb-0" th:if="${#lists.isEmpty(history)}" th:text="#{booking.admin.history.empty}">
+        Chưa có lịch sử ghi nhận.
+    </p>
+</section>
+</body>
+</html>

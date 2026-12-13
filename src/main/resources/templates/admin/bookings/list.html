@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{booking.admin.title}, 'adminBookings', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{booking.admin.eyebrow}">Quản trị</p>
+        <div class="admin-heading-row">
+            <h1 th:text="#{booking.admin.title}">Quản lý booking</h1>
+            <span class="badge rounded-pill text-bg-warning admin-pending-badge">
+                <span th:text="#{booking.admin.pendingBadge}">Chờ xử lý</span>:
+                <strong th:text="${pendingCount}">0</strong>
+            </span>
+        </div>
+        <p th:text="#{booking.admin.intro}">Theo dõi và xử lý yêu cầu đặt lịch của sinh viên.</p>
+    </section>
+
+    <nav class="admin-filter-bar" th:attr="aria-label=#{booking.admin.filterLabel}">
+        <a class="btn btn-sm"
+           th:href="@{/admin/bookings}"
+           th:classappend="${selectedStatus == null or selectedStatus == 'ALL'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:text="#{booking.admin.filter.all}">Tất cả</a>
+        <a class="btn btn-sm"
+           th:href="@{/admin/bookings(status='PENDING')}"
+           th:classappend="${selectedStatus == 'PENDING'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:text="#{booking.status.pending}">Chờ xử lý</a>
+        <a class="btn btn-sm"
+           th:href="@{/admin/bookings(status='CONFIRMED')}"
+           th:classappend="${selectedStatus == 'CONFIRMED'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:text="#{booking.status.confirmed}">Đã xác nhận</a>
+        <a class="btn btn-sm"
+           th:href="@{/admin/bookings(status='REJECTED')}"
+           th:classappend="${selectedStatus == 'REJECTED'} ? 'btn-primary' : 'btn-outline-secondary'"
+           th:text="#{booking.status.rejected}">Từ chối</a>
+    </nav>
+
+    <th:block th:replace="~{fragments/booking-badges :: decisionAlerts}"></th:block>
+
+    <section class="table-panel" th:if="${!#lists.isEmpty(bookings)}">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{booking.list.code}">Mã</th>
+                    <th scope="col" th:text="#{booking.admin.student}">Sinh viên</th>
+                    <th scope="col" th:text="#{booking.admin.package}">Gói tư vấn</th>
+                    <th scope="col" th:text="#{booking.admin.consultant}">Chuyên viên</th>
+                    <th scope="col" th:text="#{booking.admin.date}">Ngày / giờ</th>
+                    <th scope="col" th:text="#{booking.admin.note}">Ghi chú</th>
+                    <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                    <th scope="col" th:text="#{booking.admin.actions}">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="booking : ${bookings}">
+                    <th scope="row">
+                        <a class="admin-id-link" th:href="@{/admin/bookings/{id}(id=${booking.id})}" th:text="'#' + ${booking.id}">#1001</a>
+                    </th>
+                    <td>
+                        <strong th:text="${booking.fullName}">Sinh viên</strong>
+                        <div class="text-body-secondary small" th:text="${booking.email}">student@example.com</div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}">
+                            <span th:text="${item.packageName}">Gói tư vấn</span>
+                            <div class="text-body-secondary small" th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')}">450,000</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}" th:text="${item.consultantName}">Chuyên viên</div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}">
+                            <span th:text="${item.preferredDate + ' · ' + item.preferredTime}">2026-12-01 · 09:00–11:00</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}"
+                             th:text="${#strings.isEmpty(item.note) ? '—' : item.note}">—</div>
+                    </td>
+                    <td>
+                        <th:block th:replace="~{fragments/booking-badges :: statusBadge(${booking.status})}"></th:block>
+                    </td>
+                    <td>
+                        <div class="admin-booking-actions" th:if="${booking.status == 'PENDING'}">
+                            <form class="admin-status-form" th:action="@{/admin/bookings/{id}/status(id=${booking.id})}" method="post">
+                                <input class="form-control form-control-sm"
+                                       type="text"
+                                       name="note"
+                                       maxlength="500"
+                                       th:placeholder="#{booking.admin.notePlaceholder}"
+                                       th:attr="aria-label=#{booking.admin.decisionNote}">
+                                <div class="admin-status-buttons">
+                                    <button class="btn btn-sm btn-success" type="submit" name="status" value="CONFIRMED" th:text="#{booking.admin.confirm}">Xác nhận</button>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="status" value="REJECTED" th:text="#{booking.admin.reject}">Từ chối</button>
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/bookings/{id}(id=${booking.id})}" th:text="#{common.viewDetails}">Xem chi tiết</a>
+                                </div>
+                            </form>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" th:if="${booking.status != 'PENDING'}" th:href="@{/admin/bookings/{id}(id=${booking.id})}" th:text="#{common.viewDetails}">Xem chi tiết</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(bookings)}" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2 th:text="#{booking.admin.empty.title}">Chưa có booking</h2>
+        <p th:text="#{booking.admin.empty.description}">Các yêu cầu đặt lịch mới sẽ xuất hiện tại đây.</p>
+    </div>
+</main>
+</body>
+</html>

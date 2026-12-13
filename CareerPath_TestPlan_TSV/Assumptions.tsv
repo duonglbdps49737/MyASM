@@ -1,0 +1,7 @@
+﻿Chủ đề	Giả định / câu hỏi
+Locale	Giả định test chạy locale vi để xác minh đúng message tiếng Việt.
+Database	Integration tests dùng SQL Server CareerPath_Test riêng; reset dữ liệu giữa các lần chạy.
+Email boundaries	Dữ liệu email biên dùng ASCII và các domain label không quá 63 ký tự; xác nhận validator chấp nhận cấu trúc trước khi khóa expected result.
+BR-AUTH-01	Route Assignment /account/sign-up khác code /register; yêu cầu route chuẩn cần được xác nhận.
+Coverage limit	Không tạo test cho fullName max=100 hoặc DataAccessException vì chưa có BR tương ứng trong bộ thẻ được chọn.
+Existing tests	Repo chỉ có AsmJav203ApplicationTests.contextLoads(); chưa thấy test createAccount().

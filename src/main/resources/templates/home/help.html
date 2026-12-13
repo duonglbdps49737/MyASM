@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{help.title}, 'help', ~{::main})}">
+<body>
+<main class="container page-shell narrow-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{help.eyebrow}">Hỗ trợ</p>
+        <h1 th:text="#{help.heading}">Bạn cần biết điều gì trước khi đặt lịch?</h1>
+        <p th:text="#{help.intro}">Một vài câu trả lời ngắn để bạn yên tâm bắt đầu.</p>
+    </section>
+    <section class="faq-list">
+        <details class="faq-item" open>
+            <summary th:text="#{help.question.one}">Tôi chọn gói tư vấn như thế nào?</summary>
+            <p th:text="#{help.answer.one}">Chọn chủ đề phù hợp với mục tiêu hiện tại, sau đó xem mô tả và thời lượng của từng gói.</p>
+        </details>
+        <details class="faq-item">
+            <summary th:text="#{help.question.two}">Tôi cần chuẩn bị gì cho buổi tư vấn?</summary>
+            <p th:text="#{help.answer.two}">Bạn có thể ghi lại câu hỏi, mục tiêu hoặc tình huống muốn trao đổi để buổi gặp hiệu quả hơn.</p>
+        </details>
+        <details class="faq-item">
+            <summary th:text="#{help.question.three}">Tôi có thể đổi thời gian hẹn không?</summary>
+            <p th:text="#{help.answer.three}">Trong phiên bản bài tập này, bạn có thể gửi thông tin lịch mong muốn qua biểu mẫu đặt lịch.</p>
+        </details>
+        <details class="faq-item">
+            <summary th:text="#{help.question.four}">Tôi cần hỗ trợ thêm thì liên hệ thế nào?</summary>
+            <p th:text="#{help.answer.four}">Gửi câu hỏi qua email hỗ trợ của nhà trường hoặc trao đổi trực tiếp với giảng viên phụ trách.</p>
+        </details>
+    </section>
+    <a class="btn btn-primary" th:href="@{/consultation/list}" th:text="#{help.cta}">Tìm gói tư vấn</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{booking.list.title}, 'booking', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{booking.list.eyebrow}">Yêu cầu tư vấn</p>
+        <h1 th:text="#{booking.list.title}">Lịch tư vấn đã gửi</h1>
+        <p th:text="#{booking.list.intro}">Các yêu cầu hiện có trong phiên chạy này.</p>
+    </section>
+    <div class="alert alert-success" role="status" th:if="${bookingCreated}" th:text="#{booking.list.success}">
+        Yêu cầu đặt lịch đã được ghi nhận.
+    </div>
+    <div class="alert alert-success" role="status" th:if="${checkoutComplete}" th:text="#{booking.list.checkoutComplete}">
+        Yêu cầu đặt lịch cho các gói trong giỏ đã được ghi nhận.
+    </div>
+    <section class="table-panel" th:if="${!#lists.isEmpty(bookings)}">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{booking.list.code}">Mã</th>
+                    <th scope="col" th:text="#{booking.list.student}">Sinh viên</th>
+                    <th scope="col" th:text="#{booking.package}">Gói tư vấn</th>
+                    <th scope="col" th:text="#{booking.consultant}">Chuyên viên</th>
+                    <th scope="col" th:text="#{booking.date}">Ngày</th>
+                    <th scope="col" th:text="#{booking.time}">Khung giờ</th>
+                    <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="booking : ${bookings}">
+                    <th scope="row" th:text="${booking.id}">1001</th>
+                    <td th:text="${booking.fullName}">Sinh viên</td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}" th:text="${item.packageName}">Gói tư vấn</div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}" th:text="${item.consultantName}">Chuyên viên</div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}" th:text="${item.preferredDate}">2026-12-01</div>
+                    </td>
+                    <td>
+                        <div class="booking-item-line" th:each="item : ${booking.items}" th:text="${item.preferredTime}">09:00–11:00</div>
+                    </td>
+                    <td>
+                        <th:block th:replace="~{fragments/booking-badges :: statusBadge(${booking.status})}"></th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <div class="empty-state" th:if="${#lists.isEmpty(bookings)}" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2 th:text="#{booking.list.empty.title}">Chưa có lịch tư vấn</h2>
+        <p th:text="#{booking.list.empty.description}">Bạn có thể chọn một gói và gửi yêu cầu đầu tiên.</p>
+        <a class="btn btn-primary" th:href="@{/consultation/list}" th:text="#{booking.list.empty.action}">Xem các gói tư vấn</a>
+    </div>
+</main>
+</body>
+</html>

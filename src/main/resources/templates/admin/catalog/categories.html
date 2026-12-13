@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{admin.catalog.categories.title}, 'adminCatalog', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <th:block th:replace="~{fragments/admin-catalog :: header('categories')}"></th:block>
+
+    <div class="admin-catalog-grid">
+        <section class="content-panel">
+            <h2 class="section-subtitle"
+                th:text="${categoryForm.id != null} ? #{admin.catalog.categories.edit} : #{admin.catalog.categories.create}">
+                Thêm danh mục
+            </h2>
+            <form th:action="@{/admin/catalog/categories}" th:object="${categoryForm}" method="post">
+                <input type="hidden" th:field="*{id}">
+                <div class="mb-3">
+                    <label class="form-label" for="cat-code" th:text="#{admin.catalog.code}">Mã (code)</label>
+                    <input class="form-control" id="cat-code" type="text" th:field="*{code}"
+                           th:classappend="${#fields.hasErrors('code')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cat-name-vi" th:text="#{admin.catalog.nameVi}">Tên (VI)</label>
+                    <input class="form-control" id="cat-name-vi" type="text" th:field="*{nameVi}"
+                           th:classappend="${#fields.hasErrors('nameVi')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('nameVi')}" th:errors="*{nameVi}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cat-desc-vi" th:text="#{admin.catalog.descriptionVi}">Mô tả (VI)</label>
+                    <textarea class="form-control" id="cat-desc-vi" rows="2" th:field="*{descriptionVi}"
+                              th:classappend="${#fields.hasErrors('descriptionVi')} ? 'is-invalid' : ''"></textarea>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('descriptionVi')}" th:errors="*{descriptionVi}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cat-name-en" th:text="#{admin.catalog.nameEn}">Tên (EN)</label>
+                    <input class="form-control" id="cat-name-en" type="text" th:field="*{nameEn}"
+                           th:classappend="${#fields.hasErrors('nameEn')} ? 'is-invalid' : ''">
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('nameEn')}" th:errors="*{nameEn}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cat-desc-en" th:text="#{admin.catalog.descriptionEn}">Mô tả (EN)</label>
+                    <textarea class="form-control" id="cat-desc-en" rows="2" th:field="*{descriptionEn}"
+                              th:classappend="${#fields.hasErrors('descriptionEn')} ? 'is-invalid' : ''"></textarea>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('descriptionEn')}" th:errors="*{descriptionEn}"></div>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" id="cat-active" type="checkbox" th:field="*{active}">
+                    <label class="form-check-label" for="cat-active" th:text="#{admin.catalog.active}">Đang hoạt động</label>
+                </div>
+                <div class="form-actions">
+                    <a class="btn btn-outline-secondary" th:if="${categoryForm.id != null}" th:href="@{/admin/catalog/categories}" th:text="#{admin.catalog.cancelEdit}">Hủy sửa</a>
+                    <button class="btn btn-primary" type="submit" th:text="#{admin.catalog.save}">Lưu</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="table-panel">
+            <h2 class="section-subtitle" th:text="#{admin.catalog.categories.list}">Danh sách danh mục</h2>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(categories)}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col" th:text="#{admin.catalog.code}">Mã</th>
+                        <th scope="col" th:text="#{admin.catalog.nameVi}">Tên (VI)</th>
+                        <th scope="col" th:text="#{admin.catalog.nameEn}">Tên (EN)</th>
+                        <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                        <th scope="col" th:text="#{booking.admin.actions}">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="cat : ${categories}">
+                        <th scope="row" th:text="${cat.code}">career</th>
+                        <td th:text="${cat.nameVi}">Định hướng nghề nghiệp</td>
+                        <td th:text="${cat.nameEn}">Career direction</td>
+                        <td>
+                            <th:block th:replace="~{fragments/admin-catalog :: statusBadge(${cat.active})}"></th:block>
+                        </td>
+                        <td>
+                            <div th:replace="~{fragments/admin-catalog :: rowActions('categories', ${cat.id}, ${cat.active})}"></div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

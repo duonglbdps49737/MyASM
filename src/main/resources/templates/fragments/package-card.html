@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article class="consultation-card" th:fragment="card(item)">
+    <a class="package-image" th:href="@{/consultation/detail/{id}(id=${item.id})}">
+        <img th:src="@{${item.image}}" th:alt="${item.name}">
+        <span class="category-label" th:text="${item.category.name}">Loại tư vấn</span>
+    </a>
+    <div class="package-content">
+        <div class="package-availability" th:switch="${item.active}">
+            <span class="availability-active" th:case="true" th:text="#{package.status.active}">Đang nhận lịch</span>
+            <span class="availability-inactive" th:case="false" th:text="#{package.status.inactive}">Tạm ngưng</span>
+        </div>
+        <p class="package-meta" th:text="${item.consultant.name}">Chuyên viên</p>
+        <h3><a th:href="@{/consultation/detail/{id}(id=${item.id})}"
+               th:text="${item.name}">Tên gói tư vấn</a></h3>
+        <p class="package-description" th:text="${item.description}">Mô tả ngắn.</p>
+        <div class="package-footer">
+            <span class="package-price" th:text="${#numbers.formatInteger(item.price, 0, 'POINT')} + ' ₫'">450.000 ₫</span>
+            <span class="package-duration" th:text="#{package.duration(${item.durationMinutes})}">60 phút</span>
+        </div>
+        <form class="package-cart-form" th:if="${isStudent}" th:action="@{/cart/items}" method="post">
+            <input type="hidden" name="packageId" th:value="${item.id}">
+            <button class="btn btn-outline-primary btn-sm" type="submit" th:text="#{cart.add}">Thêm vào giỏ</button>
+        </form>
+    </div>
+</article>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Study planning illustration</title>
+  <desc id="desc">An open planner with a weekly checklist and a small plant.</desc>
+  <rect width="800" height="600" fill="#edf0e8"/>
+  <circle cx="614" cy="146" r="77" fill="#e6c184"/>
+  <path d="M0 454c152-69 258-51 383-6 112 41 239 42 417-38v190H0z" fill="#c5d3c8"/>
+  <rect x="195" y="172" width="389" height="285" rx="20" fill="#fffdf8" stroke="#286e67" stroke-width="8"/>
+  <path d="M389 179v271" stroke="#d8e0d8" stroke-width="8"/>
+  <path d="M248 229h100M248 279h100M248 329h100M436 229h98M436 279h98M436 329h98" stroke="#bdc9c0" stroke-width="10" stroke-linecap="round"/>
+  <path d="M250 379l14 14 29-32M438 379l14 14 29-32" fill="none" stroke="#286e67" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M602 410v-73m0 30c-24-4-39-19-44-42 26 1 42 13 44 42m0-10c21-8 33-25 34-49-23 5-35 20-34 49" fill="none" stroke="#286e67" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M568 416h68" stroke="#c78b3d" stroke-width="9" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{consultant.schedule.title}, 'consultantSchedule', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{consultant.schedule.eyebrow}">Chuyên viên tư vấn</p>
+        <div class="admin-heading-row">
+            <h1 th:text="#{consultant.schedule.title}">Lịch tư vấn của tôi</h1>
+            <span class="badge rounded-pill text-bg-warning admin-pending-badge" th:if="${consultantProfile != null}">
+                <span th:text="#{booking.admin.pendingBadge}">Chờ xử lý</span>:
+                <strong th:text="${pendingCount}">0</strong>
+            </span>
+        </div>
+        <p th:if="${consultantProfile != null}"
+           th:text="#{consultant.schedule.introWithProfile(${consultantProfile.name}, ${consultantProfile.specialty})}">
+            Theo dõi và xác nhận các buổi tư vấn được phân công cho bạn.
+        </p>
+        <p th:if="${consultantProfile == null}" th:text="#{consultant.schedule.intro}">
+            Theo dõi và xử lý các yêu cầu tư vấn được phân công cho bạn.
+        </p>
+    </section>
+
+    <div class="empty-state" th:if="${consultantProfile == null}" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h2 th:text="#{consultant.schedule.unlinked.title}">Tài khoản chưa liên kết hồ sơ chuyên viên</h2>
+        <p th:text="#{consultant.schedule.unlinked.description}">
+            Quản trị viên cần gắn tài khoản này với một hồ sơ chuyên viên trước khi bạn có thể xem lịch tư vấn.
+        </p>
+        <a class="btn btn-primary mt-2" th:if="${isAdmin}" th:href="@{/admin/catalog/consultants}"
+           th:text="#{consultant.schedule.unlinked.manageLink}">Đi tới quản lý chuyên viên</a>
+    </div>
+
+    <th:block th:if="${consultantProfile != null}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <nav class="admin-filter-bar mb-0" th:attr="aria-label=#{booking.admin.filterLabel}">
+                <a class="btn btn-sm"
+                   th:href="@{/consultant/schedule(date=${selectedDate})}"
+                   th:classappend="${selectedStatus == null or selectedStatus == 'ALL'} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="#{booking.admin.filter.all}">Tất cả</a>
+                <a class="btn btn-sm"
+                   th:href="@{/consultant/schedule(status='PENDING', date=${selectedDate})}"
+                   th:classappend="${selectedStatus == 'PENDING'} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="#{booking.status.pending}">Chờ xử lý</a>
+                <a class="btn btn-sm"
+                   th:href="@{/consultant/schedule(status='CONFIRMED', date=${selectedDate})}"
+                   th:classappend="${selectedStatus == 'CONFIRMED'} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="#{booking.status.confirmed}">Đã xác nhận</a>
+                <a class="btn btn-sm"
+                   th:href="@{/consultant/schedule(status='REJECTED', date=${selectedDate})}"
+                   th:classappend="${selectedStatus == 'REJECTED'} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="#{booking.status.rejected}">Từ chối</a>
+            </nav>
+
+            <form class="d-flex flex-wrap align-items-center gap-2" th:action="@{/consultant/schedule}" method="get">
+                <input type="hidden" name="status" th:if="${selectedStatus != null and selectedStatus != 'ALL'}"
+                       th:value="${selectedStatus}">
+                <label class="form-label small text-body-secondary mb-0" for="schedule-date-filter"
+                       th:text="#{consultant.schedule.filterDate}">Lọc theo ngày</label>
+                <input class="form-control form-control-sm w-auto" id="schedule-date-filter" type="date" name="date"
+                       th:value="${selectedDate}">
+                <button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{common.apply}">Áp dụng</button>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:if="${selectedDate != null or (selectedStatus != null and selectedStatus != 'ALL')}"
+                   th:href="@{/consultant/schedule}"
+                   th:text="#{common.clearFilters}">Xóa bộ lọc</a>
+            </form>
+        </div>
+
+        <th:block th:replace="~{fragments/booking-badges :: decisionAlerts}"></th:block>
+
+        <section class="table-panel" th:if="${!#lists.isEmpty(bookings)}">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col" th:text="#{booking.list.code}">Mã</th>
+                        <th scope="col" th:text="#{booking.admin.student}">Sinh viên</th>
+                        <th scope="col" th:text="#{booking.admin.package}">Gói tư vấn</th>
+                        <th scope="col" th:text="#{booking.admin.date}">Ngày / giờ</th>
+                        <th scope="col" th:text="#{booking.admin.note}">Ghi chú</th>
+                        <th scope="col" th:text="#{booking.list.status}">Trạng thái</th>
+                        <th scope="col" th:text="#{booking.admin.actions}">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="booking : ${bookings}">
+                        <th scope="row">
+                            <a class="admin-id-link"
+                               th:href="@{/consultant/schedule/{id}(id=${booking.id})}"
+                               th:text="'#' + ${booking.id}">#1001</a>
+                        </th>
+                        <td>
+                            <strong th:text="${booking.fullName}">Sinh viên</strong>
+                            <div class="text-body-secondary small" th:text="${booking.email}">student@example.com</div>
+                        </td>
+                        <td>
+                            <div class="booking-item-line" th:each="item : ${booking.items}">
+                                <span th:text="${item.packageName}">Gói tư vấn</span>
+                                <div class="text-body-secondary small" th:text="#{package.duration(${item.durationMinutes})}">60 phút</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="booking-item-line" th:each="item : ${booking.items}">
+                                <span th:text="${item.preferredDate + ' · ' + item.preferredTime}">2026-12-20 · 09:00–11:00</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="booking-item-line" th:each="item : ${booking.items}"
+                                 th:text="${#strings.isEmpty(item.note) ? '—' : item.note}">—</div>
+                        </td>
+                        <td>
+                            <th:block th:replace="~{fragments/booking-badges :: statusBadge(${booking.status})}"></th:block>
+                        </td>
+                        <td>
+                            <div class="admin-booking-actions" th:if="${booking.status == 'PENDING'}">
+                                <form class="admin-status-form"
+                                      th:action="@{/consultant/schedule/{id}/status(id=${booking.id})}"
+                                      method="post">
+                                    <input class="form-control form-control-sm"
+                                           type="text"
+                                           name="note"
+                                           maxlength="500"
+                                           th:placeholder="#{booking.admin.notePlaceholder}"
+                                           th:attr="aria-label=#{booking.admin.decisionNote}">
+                                    <div class="admin-status-buttons">
+                                        <button class="btn btn-sm btn-success" type="submit" name="status" value="CONFIRMED"
+                                                th:text="#{booking.admin.confirm}">Xác nhận</button>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="status" value="REJECTED"
+                                                th:text="#{booking.admin.reject}">Từ chối</button>
+                                        <a class="btn btn-sm btn-outline-secondary"
+                                           th:href="@{/consultant/schedule/{id}(id=${booking.id})}"
+                                           th:text="#{common.viewDetails}">Xem chi tiết</a>
+                                    </div>
+                                </form>
+                            </div>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:if="${booking.status != 'PENDING'}"
+                               th:href="@{/consultant/schedule/{id}(id=${booking.id})}"
+                               th:text="#{common.viewDetails}">Xem chi tiết</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(bookings)}" role="status">
+            <span class="empty-mark" aria-hidden="true">—</span>
+            <h2 th:text="#{consultant.schedule.empty.title}">Chưa có lịch tư vấn</h2>
+            <p th:text="#{consultant.schedule.empty.description}">Các lịch hẹn phù hợp với bộ lọc sẽ hiển thị tại đây.</p>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{auth.login.title}, 'auth', ~{::main})}">
+<body>
+<main class="container page-shell auth-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{auth.login.eyebrow}">Tài khoản CareerPath</p>
+        <h1 th:text="#{auth.login.heading}">Chào mừng bạn quay lại</h1>
+        <p th:text="#{auth.login.intro}">Đăng nhập để tiếp tục đặt lịch tư vấn.</p>
+    </section>
+
+    <form class="content-panel auth-form" th:action="@{/login}" method="post">
+        <div class="alert alert-danger" role="alert" th:if="${param.error}" th:text="#{auth.login.error}">
+            Email hoặc mật khẩu chưa chính xác.
+        </div>
+        <div class="alert alert-success" role="status" th:if="${param.logout}" th:text="#{auth.login.logout}">
+            Bạn đã đăng xuất.
+        </div>
+        <div class="alert alert-success" role="status" th:if="${param.registered}" th:text="#{auth.login.registered}">
+            Tạo tài khoản thành công. Hãy đăng nhập.
+        </div>
+        <div class="alert alert-success" role="status" th:if="${param.passwordReset}" th:text="#{auth.login.passwordReset}">
+            Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="username" th:text="#{auth.email}">Email</label>
+            <input class="form-control" id="username" name="username" type="email" autocomplete="username"
+                   maxlength="254" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="password" th:text="#{auth.password}">Mật khẩu</label>
+            <input class="form-control" id="password" name="password" type="password"
+                   autocomplete="current-password" required>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+            <div class="form-check mb-0">
+                <input class="form-check-input" id="remember-me" name="remember-me" type="checkbox" value="true">
+                <label class="form-check-label" for="remember-me" th:text="#{auth.login.rememberMe}">
+                    Ghi nhớ đăng nhập (14 ngày)
+                </label>
+            </div>
+            <a class="small" th:href="@{/forgot-password}" th:text="#{auth.login.forgotPassword}">Quên mật khẩu?</a>
+        </div>
+        <button class="btn btn-primary w-100" type="submit" th:text="#{auth.login.submit}">Đăng nhập</button>
+        <p class="auth-footnote">
+            <span th:text="#{auth.login.noAccount}">Chưa có tài khoản?</span>
+            <a th:href="@{/register}" th:text="#{auth.login.registerLink}">Tạo tài khoản</a>
+        </p>
+    </form>
+</main>
+</body>
+</html>
