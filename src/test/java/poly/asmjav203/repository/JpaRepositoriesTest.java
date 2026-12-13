@@ -32,7 +32,10 @@ import poly.asmjav203.entity.PermissionEntity;
 import poly.asmjav203.entity.RoleEntity;
 import poly.asmjav203.entity.ShoppingCartEntity;
 import poly.asmjav203.entity.ShoppingCartItemEntity;
+import poly.asmjav203.repository.BookingItemRepository.CategoryRevenueProjection;
+import poly.asmjav203.repository.BookingItemRepository.ConsultantReportProjection;
 import poly.asmjav203.repository.BookingItemRepository.PackageBookingCount;
+import poly.asmjav203.repository.BookingItemRepository.TopCustomerProjection;
 import poly.asmjav203.support.Texts;
 
 /**
@@ -281,6 +284,68 @@ class JpaRepositoriesTest {
         assertFalse(bookingRepository.existsByIdAndConsultantId(b3.getId(), cv1.getId()));
         assertTrue(bookingRepository.findWithItemsByIdAndConsultantId(b2.getId(), cv1.getId()).isPresent());
         assertTrue(bookingRepository.findWithItemsByIdAndConsultantId(b3.getId(), cv1.getId()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("BookingItemRepository tổng hợp GROUP BY doanh thu danh mục, Top khách hàng và chuyên viên")
+    @Tag("smoke")
+    void bookingItemRepository_reportProjections_computeAggregatesAndFilters() {
+        AccountEntity customer1 = new AccountEntity();
+        customer1.setEmail("vip1@example.test");
+        customer1.setFullName("Khách VIP 1");
+        customer1.setPasswordHash("hash");
+        accountRepository.saveAndFlush(customer1);
+
+        AccountEntity customer2 = new AccountEntity();
+        customer2.setEmail("vip2@example.test");
+        customer2.setFullName("Khách VIP 2");
+        customer2.setPasswordHash("hash");
+        accountRepository.saveAndFlush(customer2);
+
+        CategoryEntity career = persistCategory("rep-career", true, "Nghề nghiệp", "Career");
+        CategoryEntity study = persistCategory("rep-study", true, "Học tập", "Study");
+        ConsultantEntity cv1 = persistConsultant("rep-cv-1", "Nguyễn Minh Anh", true, "Hướng nghiệp", "Career");
+        ConsultantEntity cv2 = persistConsultant("rep-cv-2", "Trần Quốc Bảo", true, "Học tập", "Study");
+
+        PackageEntity pkgHigh = persistPackage("rep-p1", career, cv1, new BigDecimal("500000"), true, true, "Gói A", "Pkg A");
+        PackageEntity pkgLow = persistPackage("rep-p2", career, cv1, new BigDecimal("300000"), true, false, "Gói B", "Pkg B");
+        PackageEntity pkgStudy = persistPackage("rep-p3", study, cv2, new BigDecimal("400000"), true, false, "Gói C", "Pkg C");
+
+        persistBooking(customer1, pkgHigh, cv1, "CONFIRMED", LocalDate.of(2026, 12, 20));
+        persistBooking(customer1, pkgLow, cv1, "PENDING", LocalDate.of(2026, 12, 21));
+        persistBooking(customer2, pkgStudy, cv2, "CONFIRMED", LocalDate.of(2026, 12, 22));
+        persistBooking(customer2, pkgStudy, cv2, "REJECTED", LocalDate.of(2026, 12, 23));
+        entityManager.flush();
+        entityManager.clear();
+
+        List<String> activeStatuses = List.of("PENDING", "CONFIRMED");
+        List<CategoryRevenueProjection> byCategory =
+                bookingItemRepository.summarizeRevenueByCategory(activeStatuses, null, null);
+        assertEquals(2, byCategory.size());
+        assertEquals("rep-career", byCategory.get(0).getCategoryCode());
+        assertEquals(2L, byCategory.get(0).getBookingCount());
+        assertEquals(0, new BigDecimal("800000").compareTo(byCategory.get(0).getTotalRevenue()));
+        assertEquals(0, new BigDecimal("500000").compareTo(byCategory.get(0).getMaxPrice()));
+        assertEquals(0, new BigDecimal("300000").compareTo(byCategory.get(0).getMinPrice()));
+        assertEquals(400000.0, byCategory.get(0).getAvgPrice(), 0.01);
+
+        List<TopCustomerProjection> topCustomers =
+                bookingItemRepository.findTopCustomers(activeStatuses, null, null, PageRequest.of(0, 10));
+        assertEquals(2, topCustomers.size());
+        assertEquals("vip1@example.test", topCustomers.get(0).getEmail());
+        assertEquals(2L, topCustomers.get(0).getBookingCount());
+        assertEquals(0, new BigDecimal("800000").compareTo(topCustomers.get(0).getTotalSpent()));
+
+        List<ConsultantReportProjection> byConsultant =
+                bookingItemRepository.summarizeByConsultant(List.of("CONFIRMED"), null, null);
+        assertEquals(2, byConsultant.size());
+        assertEquals("rep-cv-1", byConsultant.get(0).getConsultantCode());
+        assertEquals(1L, byConsultant.get(0).getSessionCount());
+        assertEquals(0, new BigDecimal("500000").compareTo(byConsultant.get(0).getTotalRevenue()));
+
+        // Future date filter excludes current bookings cleanly
+        LocalDateTime farFuture = LocalDateTime.of(2099, 1, 1, 0, 0);
+        assertTrue(bookingItemRepository.summarizeRevenueByCategory(activeStatuses, farFuture, null).isEmpty());
     }
 
     private BookingEntity persistBooking(

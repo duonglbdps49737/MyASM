@@ -2962,3 +2962,22 @@ body > main,
         grid-template-columns: minmax(20rem, 25rem) minmax(0, 1fr);
     }
 }
+
+.report-kpi-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.report-share-cell {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    min-width: 7.5rem;
+}
+
+.report-meter {
+    accent-color: var(--teal);
+    height: 0.55rem;
+    width: 5.5rem;
+}

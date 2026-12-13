@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: view(#{admin.reports.title}, 'adminReports', ~{::main})}">
+<body>
+<main class="container page-shell">
+    <section class="page-heading">
+        <p class="eyebrow" th:text="#{booking.admin.eyebrow}">Quản trị</p>
+        <h1 th:text="#{admin.reports.title}">Báo cáo &amp; thống kê</h1>
+        <p th:text="#{admin.reports.intro}">Tổng hợp doanh thu theo danh mục, Top 10 sinh viên đặt lịch nhiều nhất và hiệu suất chuyên viên từ dữ liệu thực tế.</p>
+    </section>
+
+    <section class="filter-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <nav class="admin-filter-bar mb-0" th:attr="aria-label=#{booking.admin.filterLabel}">
+                <a class="btn btn-sm"
+                   th:each="scope : ${statusScopes}"
+                   th:href="@{/admin/reports(status=${scope.name()}, from=${report.fromDate}, to=${report.toDate})}"
+                   th:classappend="${report.statusScope == scope} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="${#messages.msg('admin.reports.scope.' + scope.name())}">Hoạt động</a>
+            </nav>
+
+            <form class="d-flex flex-wrap align-items-center gap-2" th:action="@{/admin/reports}" method="get">
+                <input type="hidden" name="status" th:value="${report.statusScope.name()}">
+                <label class="form-label small text-body-secondary mb-0" for="report-from" th:text="#{admin.reports.fromDate}">Từ ngày</label>
+                <input class="form-control form-control-sm w-auto" id="report-from" type="date" name="from" th:value="${report.fromDate}">
+                <label class="form-label small text-body-secondary mb-0" for="report-to" th:text="#{admin.reports.toDate}">Đến ngày</label>
+                <input class="form-control form-control-sm w-auto" id="report-to" type="date" name="to" th:value="${report.toDate}">
+                <button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{common.apply}">Áp dụng</button>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:if="${report.fromDate != null or report.toDate != null or report.statusScope.name() != 'ACTIVE'}"
+                   th:href="@{/admin/reports}"
+                   th:text="#{common.clearFilters}">Xóa bộ lọc</a>
+            </form>
+        </div>
+    </section>
+
+    <section class="report-kpi-grid mb-4" th:attr="aria-label=#{admin.reports.kpiLabel}">
+        <article class="detail-stat-box">
+            <span th:text="#{admin.reports.kpi.totalRevenue}">Tổng doanh thu</span>
+            <strong th:text="${#numbers.formatDecimal(report.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</strong>
+        </article>
+        <article class="detail-stat-box">
+            <span th:text="#{admin.reports.kpi.totalSessions}">Tổng lượt tư vấn</span>
+            <strong th:text="${report.totalSessions}">0</strong>
+        </article>
+        <article class="detail-stat-box">
+            <span th:text="#{admin.reports.kpi.categories}">Danh mục phát sinh</span>
+            <strong th:text="${report.activeCategoriesCount}">0</strong>
+        </article>
+        <article class="detail-stat-box">
+            <span th:text="#{admin.reports.kpi.consultants}">Chuyên viên có lịch</span>
+            <strong th:text="${report.activeConsultantsCount}">0</strong>
+        </article>
+    </section>
+
+    <!-- 1. Revenue by consultation category -->
+    <section class="table-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="section-subtitle mb-0" th:text="#{admin.reports.category.title}">Doanh thu theo loại tư vấn</h2>
+            <a class="btn btn-sm btn-outline-primary"
+               th:href="@{/admin/reports/export(section='category', status=${report.statusScope.name()}, from=${report.fromDate}, to=${report.toDate})}"
+               th:text="#{admin.reports.exportCsv}">Xuất CSV</a>
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(report.revenueByCategory)}">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{admin.reports.category.name}">Loại tư vấn</th>
+                    <th scope="col" th:text="#{admin.reports.category.bookings}">Số lượt đặt</th>
+                    <th scope="col" th:text="#{admin.reports.category.revenue}">Tổng doanh thu</th>
+                    <th scope="col" th:text="#{admin.reports.category.maxPrice}">Giá cao nhất</th>
+                    <th scope="col" th:text="#{admin.reports.category.minPrice}">Giá thấp nhất</th>
+                    <th scope="col" th:text="#{admin.reports.category.avgPrice}">Giá trung bình</th>
+                    <th scope="col" th:text="#{admin.reports.share}">Tỷ trọng</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${report.revenueByCategory}">
+                    <td>
+                        <strong th:text="${row.categoryName}">Định hướng nghề nghiệp</strong>
+                        <div class="text-body-secondary small" th:text="${row.categoryCode}">career</div>
+                    </td>
+                    <td th:text="${row.bookingCount}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td th:text="${#numbers.formatDecimal(row.maxPrice, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td th:text="${#numbers.formatDecimal(row.minPrice, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td th:text="${#numbers.formatDecimal(row.averagePrice, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td>
+                        <div class="report-share-cell">
+                            <progress class="report-meter" max="100" th:value="${row.revenueSharePercent}"></progress>
+                            <span class="small text-body-secondary" th:text="${row.revenueSharePercent + '%'}">0%</span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-body-secondary mb-0" th:if="${#lists.isEmpty(report.revenueByCategory)}" th:text="#{admin.reports.empty}">
+            Chưa có dữ liệu phù hợp với bộ lọc đã chọn.
+        </p>
+    </section>
+
+    <!-- 2. Top 10 customers -->
+    <section class="table-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="section-subtitle mb-0" th:text="#{admin.reports.customers.title}">Top 10 khách hàng đặt lịch nhiều nhất</h2>
+            <a class="btn btn-sm btn-outline-primary"
+               th:href="@{/admin/reports/export(section='customers', status=${report.statusScope.name()}, from=${report.fromDate}, to=${report.toDate})}"
+               th:text="#{admin.reports.exportCsv}">Xuất CSV</a>
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(report.topCustomers)}">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col" th:text="#{auth.email}">Email</th>
+                    <th scope="col" th:text="#{auth.name}">Họ và tên</th>
+                    <th scope="col" th:text="#{admin.reports.customers.bookings}">Tổng số lịch</th>
+                    <th scope="col" th:text="#{admin.reports.customers.spent}">Tổng tiền đã chi</th>
+                    <th scope="col" th:text="#{admin.reports.customers.firstDate}">Ngày đặt đầu tiên</th>
+                    <th scope="col" th:text="#{admin.reports.customers.latestDate}">Ngày đặt gần nhất</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row, iter : ${report.topCustomers}">
+                    <th scope="row" th:text="${iter.count}">1</th>
+                    <td th:text="${row.email}">student@example.com</td>
+                    <td th:text="${row.fullName}">Nguyễn Văn A</td>
+                    <td th:text="${row.bookingCount}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.totalSpent, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td th:text="${row.firstBookingAt != null ? #temporals.format(row.firstBookingAt, 'yyyy-MM-dd HH:mm') : '—'}">—</td>
+                    <td th:text="${row.latestBookingAt != null ? #temporals.format(row.latestBookingAt, 'yyyy-MM-dd HH:mm') : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-body-secondary mb-0" th:if="${#lists.isEmpty(report.topCustomers)}" th:text="#{admin.reports.empty}">
+            Chưa có dữ liệu phù hợp với bộ lọc đã chọn.
+        </p>
+    </section>
+
+    <!-- 3. Top consultants -->
+    <section class="table-panel">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="section-subtitle mb-0" th:text="#{admin.reports.consultants.title}">Báo cáo chuyên viên được đặt nhiều nhất</h2>
+            <a class="btn btn-sm btn-outline-primary"
+               th:href="@{/admin/reports/export(section='consultants', status=${report.statusScope.name()}, from=${report.fromDate}, to=${report.toDate})}"
+               th:text="#{admin.reports.exportCsv}">Xuất CSV</a>
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(report.consultantPerformance)}">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{admin.catalog.code}">Mã</th>
+                    <th scope="col" th:text="#{auth.name}">Họ và tên</th>
+                    <th scope="col" th:text="#{admin.reports.consultants.specialty}">Chuyên môn</th>
+                    <th scope="col" th:text="#{admin.reports.consultants.sessions}">Tổng lượt tư vấn</th>
+                    <th scope="col" th:text="#{admin.reports.consultants.revenue}">Tổng doanh thu</th>
+                    <th scope="col" th:text="#{admin.reports.share}">Tỷ trọng</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${report.consultantPerformance}">
+                    <th scope="row" th:text="${row.consultantCode}">consultant-01</th>
+                    <td th:text="${row.fullName}">Nguyễn Minh Anh</td>
+                    <td th:text="${#strings.isEmpty(row.specialty) ? '—' : row.specialty}">Hướng nghiệp</td>
+                    <td th:text="${row.sessionCount}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</td>
+                    <td>
+                        <div class="report-share-cell">
+                            <progress class="report-meter" max="100" th:value="${row.sessionSharePercent}"></progress>
+                            <span class="small text-body-secondary" th:text="${row.sessionSharePercent + '%'}">0%</span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-body-secondary mb-0" th:if="${#lists.isEmpty(report.consultantPerformance)}" th:text="#{admin.reports.empty}">
+            Chưa có dữ liệu phù hợp với bộ lọc đã chọn.
+        </p>
+    </section>
+</main>
+</body>
+</html>
