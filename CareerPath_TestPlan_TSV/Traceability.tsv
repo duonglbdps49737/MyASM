@@ -1,6 +1,7 @@
 BR-ID	TC-ID	Kết quả bao phủ / lý do chưa test
 BR-AUTH-01	TC-AUTH-016–017	Đã kiểm tra đăng ký chạy thực tế tại /register; ghi nhận gap rõ: Assignment nêu /account/sign-up.
 BR-AUTH-02–03	TC-AUTH-022–025	Đạt 100%: đăng nhập Remember-Me 14 ngày HttpOnly, cookie giả mạo bị từ chối và đăng xuất xóa sạch cookie.
+BR-AUTH-04–05	TC-AUTH-034–038	Đạt 100%: xem & cập nhật hồ sơ cá nhân (/account/profile) và đổi mật khẩu (/account/change-password) yêu cầu đăng nhập, CSRF, BCrypt và không lộ mật khẩu.
 BR-AUTH-06	TC-AUTH-026–033	Đạt 100%: quên/đặt lại mật khẩu SHA-256 15 phút, anti-enumeration, MailService async queue + template HTML VI/EN.
 BR-AUTH-08	TC-AUTH-001–005	Đạt 100%: email BVA 253/254/255, để trống và sai định dạng.
 BR-AUTH-09	TC-AUTH-006–012	Đạt 100%: mật khẩu biên 7/8/9/71/72/73 ký tự và không khớp (cả JUnit + Selenium/TestNG).
