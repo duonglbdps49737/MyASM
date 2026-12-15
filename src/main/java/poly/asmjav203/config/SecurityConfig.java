@@ -56,6 +56,7 @@ public class SecurityConfig {
                                 "/forgot-password",
                                 "/reset-password",
                                 "/css/**",
+                                "/js/**",
                                 "/images/**",
                                 "/system/status",
                                 "/error",

@@ -348,6 +348,50 @@ class JpaRepositoriesTest {
         assertTrue(bookingItemRepository.summarizeRevenueByCategory(activeStatuses, farFuture, null).isEmpty());
     }
 
+    @Test
+    @DisplayName("BookingItemRepository kiểm tra xung đột slot chính xác và ConsultantRepository khóa theo id tăng dần")
+    void bookingSlotConflictQueries_andConsultantLocks_workAsExpected() {
+        AccountEntity student = new AccountEntity();
+        student.setEmail("slot-student@example.test");
+        student.setFullName("Sinh viên Slot");
+        student.setPasswordHash("hash");
+        accountRepository.saveAndFlush(student);
+
+        CategoryEntity category = persistCategory("slot-cat", true, "Hướng nghiệp", "Career");
+        ConsultantEntity cv1 = persistConsultant("slot-cv-1", "Chuyên viên 1", true, "CV", "CV");
+        ConsultantEntity cv2 = persistConsultant("slot-cv-2", "Chuyên viên 2", true, "IT", "IT");
+        PackageEntity pkg1 = persistPackage("slot-p1", category, cv1, new BigDecimal("300000"), true, false, "Gói 1", "Pkg 1");
+        PackageEntity pkg2 = persistPackage("slot-p2", category, cv2, new BigDecimal("300000"), true, false, "Gói 2", "Pkg 2");
+
+        LocalDate day = LocalDate.of(2026, 12, 25);
+        BookingEntity pending = persistBooking(student, pkg1, cv1, "PENDING", day);
+        BookingEntity rejected = persistBooking(student, pkg2, cv2, "REJECTED", day);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<String> blocking = List.of("PENDING", "CONFIRMED");
+        assertTrue(bookingItemRepository.existsOccupiedSlot(cv1.getId(), day, "09:00–11:00", blocking));
+        assertFalse(bookingItemRepository.existsOccupiedSlot(cv1.getId(), day, "13:00–15:00", blocking));
+        assertFalse(bookingItemRepository.existsOccupiedSlot(cv2.getId(), day, "09:00–11:00", blocking));
+        assertFalse(bookingItemRepository.existsOccupiedSlot(cv1.getId(), day.plusDays(1), "09:00–11:00", blocking));
+        assertFalse(bookingItemRepository.existsOccupiedSlot(cv1.getId(), day, "09:00–11:00", List.of("CONFIRMED")));
+
+        assertFalse(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                cv1.getId(), day, "09:00–11:00", blocking, pending.getId()));
+        assertTrue(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                cv1.getId(), day, "09:00–11:00", blocking, rejected.getId()));
+
+        assertTrue(consultantRepository.lockById(cv1.getId()).isPresent());
+        List<ConsultantEntity> locked = consultantRepository.lockByIdInOrderByIdAsc(List.of(cv2.getId(), cv1.getId()));
+        assertEquals(2, locked.size());
+        assertTrue(locked.get(0).getId() < locked.get(1).getId());
+
+        assertEquals(
+                List.of("09:00–11:00"),
+                bookingItemRepository.findOccupiedTimes(cv1.getId(), day, blocking));
+        assertTrue(bookingItemRepository.findOccupiedTimes(cv2.getId(), day, blocking).isEmpty());
+    }
+
     private BookingEntity persistBooking(
             AccountEntity student, PackageEntity pkg, ConsultantEntity consultant, String status, LocalDate date) {
         BookingEntity booking = new BookingEntity();

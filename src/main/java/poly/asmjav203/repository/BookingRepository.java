@@ -12,16 +12,16 @@ import org.springframework.data.repository.query.Param;
 import poly.asmjav203.entity.BookingEntity;
 
 public interface BookingRepository extends JpaRepository<BookingEntity, Long> {
-    @EntityGraph(attributePaths = {"items"})
+    @EntityGraph(attributePaths = {"items", "items.consultant", "items.consultant.account"})
     List<BookingEntity> findAllByOrderByCreatedAtDescIdDesc();
 
-    @EntityGraph(attributePaths = {"items"})
+    @EntityGraph(attributePaths = {"items", "items.consultant", "items.consultant.account"})
     List<BookingEntity> findByStatusOrderByCreatedAtDescIdDesc(String status);
 
     @EntityGraph(attributePaths = {"items"})
     List<BookingEntity> findByAccountEmailOrderByCreatedAtDescIdDesc(String email);
 
-    @EntityGraph(attributePaths = {"items"})
+    @EntityGraph(attributePaths = {"items", "items.consultant", "items.consultant.account"})
     Optional<BookingEntity> findWithItemsById(Long id);
 
     @EntityGraph(attributePaths = {"items"})
@@ -36,7 +36,7 @@ public interface BookingRepository extends JpaRepository<BookingEntity, Long> {
             @Param("status") String status,
             @Param("date") LocalDate date);
 
-    @EntityGraph(attributePaths = {"items"})
+    @EntityGraph(attributePaths = {"items", "items.consultant"})
     @Query("SELECT b FROM BookingEntity b "
             + "WHERE b.id = :bookingId "
             + "AND EXISTS (SELECT 1 FROM BookingItemEntity bi "

@@ -1,6 +1,7 @@
 package poly.asmjav203.repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -12,6 +13,42 @@ import poly.asmjav203.entity.BookingItemEntity;
 
 public interface BookingItemRepository extends JpaRepository<BookingItemEntity, Long> {
     List<BookingItemEntity> findByBookingIdOrderByIdAsc(Long bookingId);
+
+    @Query("SELECT CASE WHEN COUNT(bi.id) > 0 THEN true ELSE false END "
+            + "FROM BookingItemEntity bi "
+            + "WHERE bi.consultant.id = :consultantId "
+            + "AND bi.preferredDate = :preferredDate "
+            + "AND bi.preferredTime = :preferredTime "
+            + "AND bi.booking.status IN :statuses")
+    boolean existsOccupiedSlot(
+            @Param("consultantId") Integer consultantId,
+            @Param("preferredDate") LocalDate preferredDate,
+            @Param("preferredTime") String preferredTime,
+            @Param("statuses") Collection<String> statuses);
+
+    @Query("SELECT CASE WHEN COUNT(bi.id) > 0 THEN true ELSE false END "
+            + "FROM BookingItemEntity bi "
+            + "WHERE bi.consultant.id = :consultantId "
+            + "AND bi.preferredDate = :preferredDate "
+            + "AND bi.preferredTime = :preferredTime "
+            + "AND bi.booking.status IN :statuses "
+            + "AND bi.booking.id <> :excludedBookingId")
+    boolean existsOccupiedSlotExcludingBooking(
+            @Param("consultantId") Integer consultantId,
+            @Param("preferredDate") LocalDate preferredDate,
+            @Param("preferredTime") String preferredTime,
+            @Param("statuses") Collection<String> statuses,
+            @Param("excludedBookingId") Long excludedBookingId);
+
+    @Query("SELECT DISTINCT bi.preferredTime "
+            + "FROM BookingItemEntity bi "
+            + "WHERE bi.consultant.id = :consultantId "
+            + "AND bi.preferredDate = :preferredDate "
+            + "AND bi.booking.status IN :statuses")
+    List<String> findOccupiedTimes(
+            @Param("consultantId") Integer consultantId,
+            @Param("preferredDate") LocalDate preferredDate,
+            @Param("statuses") Collection<String> statuses);
 
     /** Active (PENDING/CONFIRMED) booking count grouped by package using a Spring Data Projection. */
     @Query("SELECT bi.consultationPackage.id AS packageId, COUNT(bi.id) AS bookingCount "

@@ -13,6 +13,7 @@ public class BookingRecord {
     private final List<BookingItemRecord> items;
     private final LocalDate createdDate;
     private final String status;
+    private final boolean consultantApprovalRequired;
 
     public BookingRecord(
             Long id,
@@ -50,12 +51,24 @@ public class BookingRecord {
             List<BookingItemRecord> items,
             LocalDate createdDate,
             String status) {
+        this(id, fullName, email, items, createdDate, status, false);
+    }
+
+    public BookingRecord(
+            Long id,
+            String fullName,
+            String email,
+            List<BookingItemRecord> items,
+            LocalDate createdDate,
+            String status,
+            boolean consultantApprovalRequired) {
         this.id = id;
         this.fullName = fullName;
         this.email = email;
         this.items = items == null ? List.of() : List.copyOf(items);
         this.createdDate = createdDate;
         this.status = status;
+        this.consultantApprovalRequired = consultantApprovalRequired;
     }
 
     public String getPackageName() {

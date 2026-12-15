@@ -14,6 +14,12 @@
     <div class="alert alert-warning" role="status" th:if="${bookingStatusStale}" th:text="#{booking.admin.stale}">
         Booking không còn ở trạng thái chờ xử lý hoặc không tồn tại.
     </div>
+    <div class="alert alert-danger" role="alert" th:if="${bookingSlotConflict}" th:text="#{booking.admin.slotConflict}">
+        Không thể xác nhận vì chuyên viên đã có lịch hẹn khác đã xác nhận trong cùng khung giờ này.
+    </div>
+    <div class="alert alert-warning" role="alert" th:if="${bookingConsultantApprovalRequired}" th:text="#{booking.admin.consultantApprovalRequired}">
+        Lịch tư vấn này cần chính chuyên viên phụ trách xác nhận. Quản trị viên chỉ có thể từ chối/hủy khi cần thiết.
+    </div>
     <div class="alert alert-danger" role="alert" th:if="${bookingNoteTooLong}" th:text="#{booking.admin.noteTooLong}">
         Ghi chú xử lý không được vượt quá 500 ký tự.
     </div>
@@ -44,8 +50,11 @@
     </table>
 </div>
 
-<div class="admin-detail-decision" th:fragment="detailDecisionForm(booking, actionUrl)" th:if="${booking.status == 'PENDING'}">
+<div class="admin-detail-decision" th:fragment="detailDecisionForm(booking, actionUrl, allowConfirm)" th:if="${booking.status == 'PENDING'}">
     <h3 class="section-subtitle" th:text="#{booking.admin.actions}">Thao tác</h3>
+    <div class="alert alert-info mb-3" role="status" th:if="${!allowConfirm}" th:text="#{booking.admin.awaitingConsultantNote}">
+        Lịch tư vấn này đang chờ chuyên viên phụ trách xác nhận. Bạn vẫn có thể từ chối/hủy kèm lý do nếu phát sinh sự cố.
+    </div>
     <form class="admin-status-form" th:action="${actionUrl}" method="post">
         <input type="hidden" name="returnTo" value="detail">
         <label class="form-label" for="booking-decision-note" th:text="#{booking.admin.decisionNote}">Ghi chú xử lý</label>
@@ -56,7 +65,7 @@
                   maxlength="500"
                   th:placeholder="#{booking.admin.notePlaceholder}"></textarea>
         <div class="admin-status-buttons">
-            <button class="btn btn-success" type="submit" name="status" value="CONFIRMED" th:text="#{booking.admin.confirm}">Xác nhận</button>
+            <button class="btn btn-success" type="submit" name="status" value="CONFIRMED" th:if="${allowConfirm}" th:text="#{booking.admin.confirm}">Xác nhận</button>
             <button class="btn btn-outline-danger" type="submit" name="status" value="REJECTED" th:text="#{booking.admin.reject}">Từ chối</button>
         </div>
     </form>

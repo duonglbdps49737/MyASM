@@ -9,7 +9,10 @@
         <p th:text="#{booking.form.intro}">Điền thông tin bên dưới. Chuyên viên và gói tư vấn có thể được điều chỉnh trước khi gửi.</p>
     </section>
 
-    <form class="booking-form content-panel" th:action="@{/booking/save}" th:object="${bookingForm}" method="post">
+    <form class="booking-form content-panel" th:action="@{/booking/save}" th:object="${bookingForm}" method="post"
+          th:attr="data-occupied-slots-url=@{/booking/occupied-slots},
+                   data-occupied-suffix=#{booking.time.occupiedSuffix},
+                   data-past-suffix=#{booking.time.pastSuffix}">
         <div class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
             <span th:text="#{booking.form.fixErrors}">Vui lòng kiểm tra lại các mục được đánh dấu.</span>
         </div>
@@ -27,6 +30,7 @@
             <div class="col-12">
                 <label class="form-label" for="consultantId" th:text="#{booking.consultant}">Chuyên viên mong muốn</label>
                 <select class="form-select" id="consultantId" th:field="*{consultantId}"
+                        data-slot-consultant="true"
                         th:classappend="${#fields.hasErrors('consultantId')} ? 'is-invalid' : ''">
                     <option value="" th:text="#{booking.consultant.choose}">Chọn chuyên viên</option>
                     <option th:each="consultant : ${consultants}" th:value="${consultant.id}"
@@ -49,12 +53,14 @@
             <div class="col-md-6">
                 <label class="form-label" for="preferredDate" th:text="#{booking.date}">Ngày mong muốn</label>
                 <input class="form-control" id="preferredDate" type="date" th:field="*{preferredDate}"
+                       data-slot-date="true"
                        th:classappend="${#fields.hasErrors('preferredDate')} ? 'is-invalid' : ''">
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('preferredDate')}" th:errors="*{preferredDate}"></div>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="preferredTime" th:text="#{booking.time}">Khung giờ</label>
                 <select class="form-select" id="preferredTime" th:field="*{preferredTime}"
+                        data-slot-time="true"
                         th:classappend="${#fields.hasErrors('preferredTime')} ? 'is-invalid' : ''">
                     <option value="" th:text="#{booking.time.choose}">Chọn khung giờ</option>
                     <option value="09:00–11:00" th:text="#{booking.time.morning}">09:00–11:00</option>
@@ -76,6 +82,7 @@
         </div>
         <p class="form-note" th:text="#{booking.form.demoNote}">Đây là bản Y1 dùng dữ liệu mẫu. Yêu cầu được lưu tạm trong bộ nhớ khi ứng dụng đang chạy.</p>
     </form>
+    <script th:src="@{/js/booking-slots.js}" defer></script>
 </main>
 </body>
 </html>

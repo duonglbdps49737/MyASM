@@ -1,5 +1,7 @@
 package poly.asmjav203.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -30,7 +33,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import poly.asmjav203.config.SecurityConfig;
+import poly.asmjav203.model.BookingDecisionResult;
 import poly.asmjav203.model.BookingDetail;
+import poly.asmjav203.model.BookingItemRecord;
 import poly.asmjav203.model.BookingRecord;
 import poly.asmjav203.model.BookingStatus;
 import poly.asmjav203.model.BookingStatusHistoryEntry;
@@ -95,7 +100,7 @@ class AdminBookingControllerTest {
     @Tag("smoke")
     void updateStatus_adminWithValidNote_redirectsWithSuccessFlash() throws Exception {
         when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, "Hẹn gặp đúng giờ", "admin@example.test"))
-                .thenReturn(true);
+                .thenReturn(BookingDecisionResult.UPDATED);
 
         mockMvc.perform(post("/admin/bookings/1/status")
                         .param("status", "CONFIRMED")
@@ -105,6 +110,71 @@ class AdminBookingControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/bookings"))
                 .andExpect(flash().attribute("bookingStatusUpdated", true));
+    }
+
+    @Test
+    @DisplayName("ADMIN bấm CONFIRMED cho booking đã có chuyên viên gắn tài khoản nhận flash bookingConsultantApprovalRequired")
+    @Tag("regression")
+    void updateStatus_consultantApprovalRequired_redirectsWithFlash() throws Exception {
+        when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, null, "admin@example.test"))
+                .thenReturn(BookingDecisionResult.CONSULTANT_APPROVAL_REQUIRED);
+
+        mockMvc.perform(post("/admin/bookings/1/status")
+                        .param("status", "CONFIRMED")
+                        .with(csrf())
+                        .with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/admin/bookings"))
+                .andExpect(flash().attribute("bookingConsultantApprovalRequired", true));
+    }
+
+    @Test
+    @DisplayName("ADMIN gặp xung đột khung giờ khi duyệt fallback nhận flash bookingSlotConflict")
+    @Tag("regression")
+    void updateStatus_slotConflict_redirectsWithFlash() throws Exception {
+        when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, null, "admin@example.test"))
+                .thenReturn(BookingDecisionResult.SLOT_CONFLICT);
+
+        mockMvc.perform(post("/admin/bookings/1/status")
+                        .param("status", "CONFIRMED")
+                        .param("returnTo", "detail")
+                        .with(csrf())
+                        .with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/admin/bookings/1"))
+                .andExpect(flash().attribute("bookingSlotConflict", true));
+    }
+
+    @Test
+    @DisplayName("Trang /admin/bookings và /admin/bookings/{id} ẩn nút CONFIRMED khi booking chờ chuyên viên duyệt")
+    @Tag("regression")
+    void views_consultantApprovalRequired_hidesConfirmButtonAndKeepsReject() throws Exception {
+        BookingRecord awaitingConsultant = new BookingRecord(
+                201L,
+                "Nguyễn Văn A",
+                "student@example.test",
+                List.of(new BookingItemRecord(
+                        1L, "Gói 1", "Nguyễn Minh Anh", BigDecimal.valueOf(450000),
+                        60, LocalDate.of(2026, 12, 20), "09:00–11:00", null)),
+                LocalDate.of(2026, 12, 15),
+                "PENDING",
+                true);
+        BookingDetail detail = new BookingDetail(
+                awaitingConsultant, 60, LocalDateTime.of(2026, 12, 15, 9, 0), List.of());
+
+        when(bookingService.findAll(null)).thenReturn(List.of(awaitingConsultant));
+        when(bookingService.countPending()).thenReturn(1L);
+        when(bookingService.findDetailById(201L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/admin/bookings").with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("value=\"CONFIRMED\""))))
+                .andExpect(content().string(containsString("value=\"REJECTED\"")));
+
+        mockMvc.perform(get("/admin/bookings/201").with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("value=\"CONFIRMED\""))))
+                .andExpect(content().string(containsString("value=\"REJECTED\"")));
     }
 
     @Test

@@ -9,7 +9,10 @@
         <p th:text="#{checkout.intro}">Chọn ngày và khung giờ mong muốn riêng cho từng gói.</p>
     </section>
 
-    <form class="checkout-form" th:action="@{/booking/checkout}" th:object="${checkoutForm}" method="post">
+    <form class="checkout-form" th:action="@{/booking/checkout}" th:object="${checkoutForm}" method="post"
+          th:attr="data-occupied-slots-url=@{/booking/occupied-slots},
+                   data-occupied-suffix=#{booking.time.occupiedSuffix},
+                   data-past-suffix=#{booking.time.pastSuffix}">
         <div class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
             <span th:text="#{booking.form.fixErrors}">Vui lòng kiểm tra lại các mục được đánh dấu.</span>
         </div>
@@ -33,7 +36,9 @@
 
         <section class="checkout-items-section">
             <h2 class="section-subtitle" th:text="#{checkout.items}">Lịch cho từng gói</h2>
-            <article class="content-panel checkout-item-panel" th:each="cartItem, stat : ${cart.items}">
+            <article class="content-panel checkout-item-panel" th:each="cartItem, stat : ${cart.items}"
+                     data-slot-item="true"
+                     th:attr="data-consultant-id=${cartItem.consultantId}">
                 <input type="hidden" th:field="*{items[__${stat.index}__].cartItemId}">
                 <div class="checkout-item-heading">
                     <div>
@@ -51,6 +56,7 @@
                     <div class="col-md-6">
                         <label class="form-label" th:for="|checkoutDate-${stat.index}|" th:text="#{booking.date}">Ngày mong muốn</label>
                         <input class="form-control" type="date" th:id="|checkoutDate-${stat.index}|"
+                               data-slot-date="true"
                                th:field="*{items[__${stat.index}__].preferredDate}"
                                th:classappend="${#fields.hasErrors('items[' + stat.index + '].preferredDate')} ? 'is-invalid' : ''">
                         <div class="invalid-feedback d-block"
@@ -60,6 +66,7 @@
                     <div class="col-md-6">
                         <label class="form-label" th:for="|checkoutTime-${stat.index}|" th:text="#{booking.time}">Khung giờ</label>
                         <select class="form-select" th:id="|checkoutTime-${stat.index}|"
+                                data-slot-time="true"
                                 th:field="*{items[__${stat.index}__].preferredTime}"
                                 th:classappend="${#fields.hasErrors('items[' + stat.index + '].preferredTime')} ? 'is-invalid' : ''">
                             <option value="" th:text="#{booking.time.choose}">Chọn khung giờ</option>
@@ -96,6 +103,7 @@
             </div>
         </div>
     </form>
+    <script th:src="@{/js/booking-slots.js}" defer></script>
 </main>
 </body>
 </html>

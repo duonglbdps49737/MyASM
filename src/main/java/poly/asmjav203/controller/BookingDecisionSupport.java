@@ -1,7 +1,8 @@
 package poly.asmjav203.controller;
 
-import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import poly.asmjav203.model.BookingDecisionResult;
 import poly.asmjav203.service.BookingService;
 import poly.asmjav203.support.Texts;
 
@@ -15,7 +16,7 @@ final class BookingDecisionSupport {
             long bookingId,
             String note,
             String returnTo,
-            BooleanSupplier decisionAction,
+            Supplier<BookingDecisionResult> decisionAction,
             RedirectAttributes redirectAttributes) {
         String redirectPath = "detail".equals(returnTo)
                 ? "redirect:" + basePath + "/" + bookingId
@@ -25,10 +26,14 @@ final class BookingDecisionSupport {
             redirectAttributes.addFlashAttribute("bookingNoteTooLong", true);
             return redirectPath;
         }
-        boolean updated = decisionAction.getAsBoolean();
-        redirectAttributes.addFlashAttribute(
-                updated ? "bookingStatusUpdated" : "bookingStatusStale",
-                true);
+        BookingDecisionResult result = decisionAction.get();
+        String flashKey = switch (result == null ? BookingDecisionResult.STALE : result) {
+            case UPDATED -> "bookingStatusUpdated";
+            case SLOT_CONFLICT -> "bookingSlotConflict";
+            case CONSULTANT_APPROVAL_REQUIRED -> "bookingConsultantApprovalRequired";
+            case STALE -> "bookingStatusStale";
+        };
+        redirectAttributes.addFlashAttribute(flashKey, true);
         return redirectPath;
     }
 }

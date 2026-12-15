@@ -11,8 +11,11 @@
     <div class="alert alert-success" role="status" th:if="${bookingCreated}" th:text="#{booking.list.success}">
         Yêu cầu đặt lịch đã được ghi nhận.
     </div>
-    <div class="alert alert-success" role="status" th:if="${checkoutComplete}" th:text="#{booking.list.checkoutComplete}">
+    <div class="alert alert-success" role="status" th:if="${checkoutComplete and checkoutBookingCount == null}" th:text="#{booking.list.checkoutComplete}">
         Yêu cầu đặt lịch cho các gói trong giỏ đã được ghi nhận.
+    </div>
+    <div class="alert alert-success" role="status" th:if="${checkoutComplete and checkoutBookingCount != null}" th:text="#{booking.list.checkoutCompleteSplit(${checkoutBookingCount})}">
+        Đã tạo các yêu cầu đặt lịch riêng theo từng chuyên viên.
     </div>
     <section class="table-panel" th:if="${!#lists.isEmpty(bookings)}">
         <div class="table-responsive">

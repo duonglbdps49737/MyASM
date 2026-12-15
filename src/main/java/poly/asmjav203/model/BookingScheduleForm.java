@@ -17,7 +17,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public abstract class BookingScheduleForm {
     public static final String TIME_SLOT_PATTERN = "09:00–11:00|13:00–15:00|15:00–17:00";
-    public static final Set<String> TIME_SLOTS = Set.of(TIME_SLOT_PATTERN.split("\\|"));
+    public static final Set<String> TIME_SLOTS = ConsultationTimeSlot.labels();
 
     @NotNull(message = "{booking.date.required}")
     @FutureOrPresent(message = "{booking.date.future}")

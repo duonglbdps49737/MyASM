@@ -1,6 +1,7 @@
 package poly.asmjav203.config;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
+import poly.asmjav203.model.ConsultationTimeSlot;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -23,6 +25,11 @@ public class WebConfig implements WebMvcConfigurer {
             ObjectProvider<LogInterceptor> logInterceptorProvider) {
         this.uploadImagesDir = uploadImagesDir;
         this.logInterceptorProvider = logInterceptorProvider;
+    }
+
+    @Bean
+    public Clock businessClock() {
+        return Clock.system(ConsultationTimeSlot.BUSINESS_ZONE);
     }
 
     @Bean
@@ -46,7 +53,7 @@ public class WebConfig implements WebMvcConfigurer {
         if (logInterceptor != null) {
             registry.addInterceptor(logInterceptor)
                     .addPathPatterns("/**")
-                    .excludePathPatterns("/css/**", "/images/**", "/favicon.ico", "/error");
+                    .excludePathPatterns("/css/**", "/js/**", "/images/**", "/favicon.ico", "/error");
         }
     }
 

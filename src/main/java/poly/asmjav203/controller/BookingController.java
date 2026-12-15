@@ -2,7 +2,11 @@ package poly.asmjav203.controller;
 
 import jakarta.validation.Valid;
 import java.security.Principal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -10,16 +14,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import poly.asmjav203.model.BookingForm;
+import poly.asmjav203.model.BookingRecord;
 import poly.asmjav203.model.CartItem;
 import poly.asmjav203.model.CartView;
 import poly.asmjav203.model.CheckoutForm;
 import poly.asmjav203.model.CheckoutItemForm;
 import poly.asmjav203.model.Consultant;
 import poly.asmjav203.model.ConsultationPackage;
+import poly.asmjav203.model.OccupiedSlotsResponse;
 import poly.asmjav203.service.ConsultationCatalogService;
 import poly.asmjav203.service.BookingService;
+import poly.asmjav203.service.BookingSlotConflictException;
 import poly.asmjav203.service.ShoppingCartService;
 
 @Controller
@@ -35,6 +43,14 @@ public class BookingController {
         this.catalogService = catalogService;
         this.bookingService = bookingService;
         this.cartService = cartService;
+    }
+
+    @GetMapping(value = "/booking/occupied-slots", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public OccupiedSlotsResponse occupiedSlots(
+            @RequestParam Integer consultantId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return bookingService.findUnavailableTimeSlots(consultantId, date);
     }
 
     @GetMapping("/booking/form")
@@ -81,7 +97,15 @@ public class BookingController {
             return "booking/form";
         }
 
-        bookingService.create(bookingForm, selectedPackage, selectedConsultant, principal.getName());
+        try {
+            bookingService.create(bookingForm, selectedPackage, selectedConsultant, principal.getName());
+        } catch (BookingSlotConflictException exception) {
+            for (BookingSlotConflictException.SlotViolation violation : exception.getViolations()) {
+                bindingResult.rejectValue("preferredTime", violation.getMessageCode());
+            }
+            addFormOptions(model);
+            return "booking/form";
+        }
         redirectAttributes.addFlashAttribute("bookingCreated", true);
         return "redirect:/booking/list";
     }
@@ -134,13 +158,23 @@ public class BookingController {
         }
 
         try {
-            bookingService.createFromCart(checkoutForm, principal.getName());
+            List<BookingRecord> createdBookings = bookingService.createFromCart(checkoutForm, principal.getName());
+            redirectAttributes.addFlashAttribute("checkoutComplete", true);
+            if (createdBookings != null && createdBookings.size() > 1) {
+                redirectAttributes.addFlashAttribute("checkoutBookingCount", createdBookings.size());
+            }
+            return "redirect:/booking/list";
+        } catch (BookingSlotConflictException exception) {
+            for (BookingSlotConflictException.SlotViolation violation : exception.getViolations()) {
+                int itemIndex = violation.getItemIndex() == null ? 0 : violation.getItemIndex();
+                bindingResult.rejectValue("items[" + itemIndex + "].preferredTime", violation.getMessageCode());
+            }
+            model.addAttribute("cart", cart);
+            return "booking/checkout";
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("cartChangedCheckout", true);
             return "redirect:/cart";
         }
-        redirectAttributes.addFlashAttribute("checkoutComplete", true);
-        return "redirect:/booking/list";
     }
 
     private CheckoutItemForm newCheckoutItem(CartItem cartItem) {

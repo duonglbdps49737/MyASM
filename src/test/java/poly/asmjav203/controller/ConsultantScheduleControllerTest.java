@@ -1,5 +1,6 @@
 package poly.asmjav203.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -9,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -29,6 +31,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import poly.asmjav203.config.SecurityConfig;
+import poly.asmjav203.model.BookingDecisionResult;
 import poly.asmjav203.model.BookingDetail;
 import poly.asmjav203.model.BookingItemRecord;
 import poly.asmjav203.model.BookingRecord;
@@ -110,7 +113,8 @@ class ConsultantScheduleControllerTest {
         mockMvc.perform(get("/consultant/schedule/101").with(user("cv@example.test").roles("CONSULTANT")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("consultant/schedule/detail"))
-                .andExpect(model().attribute("bookingDetail", detail));
+                .andExpect(model().attribute("bookingDetail", detail))
+                .andExpect(content().string(containsString("value=\"CONFIRMED\"")));
 
         mockMvc.perform(get("/consultant/schedule/999").with(user("cv@example.test").roles("CONSULTANT")))
                 .andExpect(status().isNotFound());
@@ -131,7 +135,7 @@ class ConsultantScheduleControllerTest {
     @Tag("smoke")
     void updateStatus_validConfirm_redirectsWithFlash() throws Exception {
         when(bookingService.updateStatusForConsultant(101L, BookingStatus.CONFIRMED, "Đã xác nhận", "cv@example.test"))
-                .thenReturn(true);
+                .thenReturn(BookingDecisionResult.UPDATED);
 
         mockMvc.perform(post("/consultant/schedule/101/status")
                         .param("status", "CONFIRMED")
@@ -144,6 +148,23 @@ class ConsultantScheduleControllerTest {
                 .andExpect(flash().attribute("bookingStatusUpdated", true));
 
         verify(bookingService).updateStatusForConsultant(101L, BookingStatus.CONFIRMED, "Đã xác nhận", "cv@example.test");
+    }
+
+    @Test
+    @DisplayName("POST /consultant/schedule/{id}/status gặp xung đột khung giờ trả flash bookingSlotConflict")
+    @Tag("regression")
+    void updateStatus_slotConflict_redirectsWithSlotConflictFlash() throws Exception {
+        when(bookingService.updateStatusForConsultant(101L, BookingStatus.CONFIRMED, null, "cv@example.test"))
+                .thenReturn(BookingDecisionResult.SLOT_CONFLICT);
+
+        mockMvc.perform(post("/consultant/schedule/101/status")
+                        .param("status", "CONFIRMED")
+                        .param("returnTo", "detail")
+                        .with(csrf())
+                        .with(user("cv@example.test").roles("CONSULTANT")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/consultant/schedule/101"))
+                .andExpect(flash().attribute("bookingSlotConflict", true));
     }
 
     @Test

@@ -35,7 +35,7 @@
             <h3 class="section-subtitle mt-4" th:text="#{booking.admin.items}">Các gói trong booking</h3>
             <th:block th:replace="~{fragments/booking-badges :: bookingItemsTable(${bookingDetail.booking.items})}"></th:block>
 
-            <th:block th:replace="~{fragments/booking-badges :: detailDecisionForm(${bookingDetail.booking}, @{/consultant/schedule/{id}/status(id=${bookingDetail.booking.id})})}"></th:block>
+            <th:block th:replace="~{fragments/booking-badges :: detailDecisionForm(${bookingDetail.booking}, @{/consultant/schedule/{id}/status(id=${bookingDetail.booking.id})}, true)}"></th:block>
         </section>
 
         <th:block th:replace="~{fragments/booking-badges :: statusHistoryPanel(${bookingDetail.history})}"></th:block>

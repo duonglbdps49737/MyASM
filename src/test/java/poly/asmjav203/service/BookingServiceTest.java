@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,12 +37,20 @@ import poly.asmjav203.entity.ConsultantEntity;
 import poly.asmjav203.entity.PackageEntity;
 import poly.asmjav203.entity.ShoppingCartEntity;
 import poly.asmjav203.entity.ShoppingCartItemEntity;
+import poly.asmjav203.model.BookingDecisionResult;
 import poly.asmjav203.model.BookingDetail;
+import poly.asmjav203.model.BookingForm;
 import poly.asmjav203.model.BookingRecord;
 import poly.asmjav203.model.BookingStatus;
 import poly.asmjav203.model.CheckoutForm;
 import poly.asmjav203.model.CheckoutItemForm;
+import poly.asmjav203.model.Consultant;
+import poly.asmjav203.model.ConsultationCategory;
+import poly.asmjav203.model.ConsultationPackage;
+import poly.asmjav203.model.ConsultationTimeSlot;
+import poly.asmjav203.model.OccupiedSlotsResponse;
 import poly.asmjav203.repository.AccountRepository;
+import poly.asmjav203.repository.BookingItemRepository;
 import poly.asmjav203.repository.BookingRepository;
 import poly.asmjav203.repository.BookingRepository.BookingOwnerProjection;
 import poly.asmjav203.repository.BookingStatusHistoryRepository;
@@ -53,33 +62,39 @@ import poly.asmjav203.repository.ShoppingCartRepository;
 class BookingServiceTest {
     private AccountRepository accountRepository;
     private BookingRepository bookingRepository;
+    private BookingItemRepository bookingItemRepository;
     private BookingStatusHistoryRepository historyRepository;
     private ShoppingCartRepository cartRepository;
     private ShoppingCartItemRepository cartItemRepository;
     private PackageRepository packageRepository;
     private ConsultantRepository consultantRepository;
     private NotificationService notificationService;
+    private Clock clock;
     private BookingService bookingService;
 
     @BeforeEach
     void setUp() {
         accountRepository = mock(AccountRepository.class);
         bookingRepository = mock(BookingRepository.class);
+        bookingItemRepository = mock(BookingItemRepository.class);
         historyRepository = mock(BookingStatusHistoryRepository.class);
         cartRepository = mock(ShoppingCartRepository.class);
         cartItemRepository = mock(ShoppingCartItemRepository.class);
         packageRepository = mock(PackageRepository.class);
         consultantRepository = mock(ConsultantRepository.class);
         notificationService = mock(NotificationService.class);
+        clock = Clock.system(ConsultationTimeSlot.BUSINESS_ZONE);
         bookingService = new BookingService(
                 accountRepository,
                 bookingRepository,
+                bookingItemRepository,
                 historyRepository,
                 cartRepository,
                 cartItemRepository,
                 packageRepository,
                 consultantRepository,
-                notificationService);
+                notificationService,
+                clock);
     }
 
     @AfterEach
@@ -108,24 +123,32 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus lưu note đã trim vào booking_status_history và gửi thông báo cho sinh viên")
+    @DisplayName("updateStatus (ADMIN fallback khi chuyên viên chưa gắn tài khoản) lưu note đã trim và gửi thông báo")
     @Tag("smoke")
     void updateStatus_withNote_recordsTrimmedNoteAndNotifiesStudent() {
         AccountEntity admin = new AccountEntity();
         admin.setId(10L);
         admin.setEmail("admin@example.test");
+        BookingEntity pendingBooking = pendingBookingWithConsultant(101L, 2, null, LocalDate.of(2026, 12, 20), "09:00–11:00");
+        ConsultantEntity unlinkedConsultant = pendingBooking.getItems().get(0).getConsultant();
+
         when(accountRepository.findByEmail("admin@example.test")).thenReturn(Optional.of(admin));
+        when(bookingRepository.findWithItemsById(101L)).thenReturn(Optional.of(pendingBooking));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(unlinkedConsultant));
+        when(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                        2, LocalDate.of(2026, 12, 20), "09:00–11:00", List.of("CONFIRMED"), 101L))
+                .thenReturn(false);
         when(bookingRepository.transitionFromPending(eq(101L), eq("CONFIRMED"), any())).thenReturn(1);
-        when(bookingRepository.getReferenceById(101L)).thenReturn(new BookingEntity());
+        when(bookingRepository.getReferenceById(101L)).thenReturn(pendingBooking);
         BookingOwnerProjection owner = mock(BookingOwnerProjection.class);
         when(owner.getAccountId()).thenReturn(5L);
         when(owner.getItemCount()).thenReturn(2);
         when(bookingRepository.findOwnerProjection(101L)).thenReturn(Optional.of(owner));
 
-        boolean updated = bookingService.updateStatus(
+        BookingDecisionResult result = bookingService.updateStatus(
                 101L, BookingStatus.CONFIRMED, "  Đã sắp xếp phòng  ", "admin@example.test");
 
-        assertTrue(updated);
+        assertEquals(BookingDecisionResult.UPDATED, result);
         ArgumentCaptor<BookingStatusHistoryEntity> historyCaptor =
                 ArgumentCaptor.forClass(BookingStatusHistoryEntity.class);
         verify(historyRepository).save(historyCaptor.capture());
@@ -136,17 +159,52 @@ class BookingServiceTest {
     }
 
     @Test
+    @DisplayName("updateStatus chặn ADMIN tự CONFIRMED khi chuyên viên đã liên kết tài khoản nhưng vẫn cho REJECTED")
+    @Tag("regression")
+    void updateStatus_linkedConsultant_blocksAdminConfirmAndAllowsReject() {
+        AccountEntity admin = new AccountEntity();
+        admin.setId(10L);
+        admin.setEmail("admin@example.test");
+        AccountEntity consultantAccount = new AccountEntity();
+        consultantAccount.setId(22L);
+        BookingEntity pendingBooking = pendingBookingWithConsultant(
+                101L, 2, consultantAccount, LocalDate.of(2026, 12, 20), "09:00–11:00");
+
+        when(accountRepository.findByEmail("admin@example.test")).thenReturn(Optional.of(admin));
+        when(bookingRepository.findWithItemsById(101L)).thenReturn(Optional.of(pendingBooking));
+
+        BookingDecisionResult confirmResult = bookingService.updateStatus(
+                101L, BookingStatus.CONFIRMED, "Admin confirm", "admin@example.test");
+
+        assertEquals(BookingDecisionResult.CONSULTANT_APPROVAL_REQUIRED, confirmResult);
+        verify(bookingRepository, never()).transitionFromPending(anyLong(), any(), any());
+        verify(historyRepository, never()).save(any());
+
+        when(bookingRepository.transitionFromPending(eq(101L), eq("REJECTED"), any())).thenReturn(1);
+        when(bookingRepository.getReferenceById(101L)).thenReturn(pendingBooking);
+        when(bookingRepository.findOwnerProjection(101L)).thenReturn(Optional.empty());
+
+        BookingDecisionResult rejectResult = bookingService.updateStatus(
+                101L, BookingStatus.REJECTED, "Hủy khẩn cấp", "admin@example.test");
+        assertEquals(BookingDecisionResult.UPDATED, rejectResult);
+    }
+
+    @Test
     @DisplayName("updateStatus lưu NULL nếu note chỉ có khoảng trắng")
     @Tag("regression")
     void updateStatus_blankNote_recordsNullInHistory() {
         AccountEntity admin = new AccountEntity();
         admin.setId(10L);
+        BookingEntity pendingBooking = pendingBookingWithConsultant(101L, 2, null, LocalDate.of(2026, 12, 20), "09:00–11:00");
         when(accountRepository.findByEmail("admin@example.test")).thenReturn(Optional.of(admin));
+        when(bookingRepository.findWithItemsById(101L)).thenReturn(Optional.of(pendingBooking));
         when(bookingRepository.transitionFromPending(eq(101L), eq("REJECTED"), any())).thenReturn(1);
-        when(bookingRepository.getReferenceById(101L)).thenReturn(new BookingEntity());
+        when(bookingRepository.getReferenceById(101L)).thenReturn(pendingBooking);
         when(bookingRepository.findOwnerProjection(101L)).thenReturn(Optional.empty());
 
-        assertTrue(bookingService.updateStatus(101L, BookingStatus.REJECTED, "   ", "admin@example.test"));
+        assertEquals(
+                BookingDecisionResult.UPDATED,
+                bookingService.updateStatus(101L, BookingStatus.REJECTED, "   ", "admin@example.test"));
         ArgumentCaptor<BookingStatusHistoryEntity> historyCaptor =
                 ArgumentCaptor.forClass(BookingStatusHistoryEntity.class);
         verify(historyRepository).save(historyCaptor.capture());
@@ -166,25 +224,38 @@ class BookingServiceTest {
     @Test
     @DisplayName("updateStatus không cho chuyển sang PENDING hoặc booking stale")
     @Tag("regression")
-    void updateStatus_pendingOrStale_returnsFalseWithoutHistory() {
-        assertFalse(bookingService.updateStatus(101L, BookingStatus.PENDING, "note", "admin@example.test"));
+    void updateStatus_pendingOrStale_returnsStaleWithoutHistory() {
+        assertEquals(
+                BookingDecisionResult.STALE,
+                bookingService.updateStatus(101L, BookingStatus.PENDING, "note", "admin@example.test"));
 
         AccountEntity admin = new AccountEntity();
         admin.setId(10L);
+        BookingEntity pendingBooking = pendingBookingWithConsultant(101L, 2, null, LocalDate.of(2026, 12, 20), "09:00–11:00");
         when(accountRepository.findByEmail("admin@example.test")).thenReturn(Optional.of(admin));
+        when(bookingRepository.findWithItemsById(101L)).thenReturn(Optional.of(pendingBooking));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2)))
+                .thenReturn(List.of(pendingBooking.getItems().get(0).getConsultant()));
+        when(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                        2, LocalDate.of(2026, 12, 20), "09:00–11:00", List.of("CONFIRMED"), 101L))
+                .thenReturn(false);
         when(bookingRepository.transitionFromPending(eq(101L), eq("CONFIRMED"), any())).thenReturn(0);
 
-        assertFalse(bookingService.updateStatus(101L, BookingStatus.CONFIRMED, "note", "admin@example.test"));
+        assertEquals(
+                BookingDecisionResult.STALE,
+                bookingService.updateStatus(101L, BookingStatus.CONFIRMED, "note", "admin@example.test"));
         verify(historyRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("updateStatus trả false an toàn khi không tìm thấy tài khoản admin")
+    @DisplayName("updateStatus trả STALE an toàn khi không tìm thấy tài khoản admin")
     @Tag("regression")
-    void updateStatus_unknownAdmin_returnsFalseInsteadOfThrowing() {
+    void updateStatus_unknownAdmin_returnsStaleInsteadOfThrowing() {
         when(accountRepository.findByEmail("missing@example.test")).thenReturn(Optional.empty());
 
-        assertFalse(bookingService.updateStatus(101L, BookingStatus.CONFIRMED, "note", "missing@example.test"));
+        assertEquals(
+                BookingDecisionResult.STALE,
+                bookingService.updateStatus(101L, BookingStatus.CONFIRMED, "note", "missing@example.test"));
         verify(bookingRepository, never()).transitionFromPending(anyLong(), any(), any());
     }
 
@@ -290,6 +361,10 @@ class BookingServiceTest {
         when(accountRepository.lockByEmail("student@example.test")).thenReturn(Optional.of(student));
         when(cartRepository.lockActiveByAccountId(5L, PageRequest.of(0, 1))).thenReturn(List.of(cart));
         when(cartItemRepository.findByCartIdOrderByAddedAtAscIdAsc(77L)).thenReturn(List.of(cartItem));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(consultant));
+        when(bookingItemRepository.existsOccupiedSlot(
+                        eq(2), any(), eq("09:00–11:00"), eq(BookingService.BLOCKING_SLOT_STATUSES)))
+                .thenReturn(false);
         when(packageRepository.getReferenceById(1)).thenReturn(pkg);
         when(consultantRepository.getReferenceById(2)).thenReturn(consultant);
         when(consultantRepository.findByIdInAndAccountIsNotNull(any())).thenReturn(List.of(consultant));
@@ -303,25 +378,288 @@ class BookingServiceTest {
 
         CheckoutItemForm item = new CheckoutItemForm();
         item.setCartItemId(11L);
-        item.setPreferredDate(LocalDate.now().plusDays(2));
+        item.setPreferredDate(LocalDate.now(clock).plusDays(2));
         item.setPreferredTime("09:00–11:00");
         item.setNote("  Tư vấn CV  ");
         CheckoutForm form = new CheckoutForm();
         form.setFullName("  Sinh viên A  ");
         form.setItems(List.of(item));
 
-        BookingRecord record = bookingService.createFromCart(form, "student@example.test");
+        List<BookingRecord> records = bookingService.createFromCart(form, "student@example.test");
 
+        assertEquals(1, records.size());
+        BookingRecord record = records.get(0);
         assertEquals(501L, record.getId());
         assertEquals("Sinh viên A", record.getFullName());
         assertEquals(1, record.getItems().size());
         assertEquals("Tư vấn CV", record.getItems().get(0).getNote());
         verify(accountRepository).lockByEmail("student@example.test");
+        verify(consultantRepository).lockByIdInOrderByIdAsc(List.of(2));
         verify(cartRepository).markConverted(eq(77L), eq(5L), any());
         verify(notificationService).notifyAccount(
                 eq(5L), eq("BOOKING_CREATED"), contains("#501"), contains("#501"), eq("/booking/list"));
         verify(notificationService).notifyAccount(
                 eq(22L), eq("BOOKING_ASSIGNED"), contains("#501"), contains("#501"), eq("/consultant/schedule/501"));
+    }
+
+    @Test
+    @DisplayName("createFromCart chặn 2 gói cùng chuyên viên bị trùng khung giờ trong cùng giỏ và giữ giỏ ACTIVE")
+    @Tag("regression")
+    void createFromCart_intraCartDuplicateSlot_throwsConflictAndKeepsCartActive() {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        student.setEmail("student@example.test");
+        ShoppingCartEntity cart = new ShoppingCartEntity();
+        cart.setId(77L);
+        cart.setAccount(student);
+
+        CategoryEntity category = new CategoryEntity();
+        category.setId(1);
+        category.setCode("career");
+        category.setActive(true);
+        category.upsertTranslation("vi", "Nghề nghiệp", "");
+
+        ConsultantEntity consultant = new ConsultantEntity();
+        consultant.setId(2);
+        consultant.setFullName("Nguyễn Minh Anh");
+        consultant.setActive(true);
+
+        PackageEntity pkg1 = new PackageEntity();
+        pkg1.setId(1);
+        pkg1.setCode("pkg-1");
+        pkg1.setCategory(category);
+        pkg1.setConsultant(consultant);
+        pkg1.setPrice(BigDecimal.valueOf(300000));
+        pkg1.setDurationMinutes(60);
+        pkg1.setImageUrl("/images/c.svg");
+        pkg1.setActive(true);
+        pkg1.upsertTranslation("vi", "Gói 1", "");
+
+        PackageEntity pkg2 = new PackageEntity();
+        pkg2.setId(2);
+        pkg2.setCode("pkg-2");
+        pkg2.setCategory(category);
+        pkg2.setConsultant(consultant);
+        pkg2.setPrice(BigDecimal.valueOf(400000));
+        pkg2.setDurationMinutes(60);
+        pkg2.setImageUrl("/images/c.svg");
+        pkg2.setActive(true);
+        pkg2.upsertTranslation("vi", "Gói 2", "");
+
+        ShoppingCartItemEntity ci1 = new ShoppingCartItemEntity();
+        ci1.setId(11L);
+        ci1.setCart(cart);
+        ci1.setConsultationPackage(pkg1);
+        ShoppingCartItemEntity ci2 = new ShoppingCartItemEntity();
+        ci2.setId(12L);
+        ci2.setCart(cart);
+        ci2.setConsultationPackage(pkg2);
+
+        LocalDate day = LocalDate.now(clock).plusDays(2);
+        when(accountRepository.lockByEmail("student@example.test")).thenReturn(Optional.of(student));
+        when(cartRepository.lockActiveByAccountId(5L, PageRequest.of(0, 1))).thenReturn(List.of(cart));
+        when(cartItemRepository.findByCartIdOrderByAddedAtAscIdAsc(77L)).thenReturn(List.of(ci1, ci2));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(consultant));
+        when(bookingItemRepository.existsOccupiedSlot(2, day, "09:00–11:00", BookingService.BLOCKING_SLOT_STATUSES))
+                .thenReturn(false);
+
+        CheckoutItemForm s1 = new CheckoutItemForm();
+        s1.setCartItemId(11L);
+        s1.setPreferredDate(day);
+        s1.setPreferredTime("09:00–11:00");
+        CheckoutItemForm s2 = new CheckoutItemForm();
+        s2.setCartItemId(12L);
+        s2.setPreferredDate(day);
+        s2.setPreferredTime("09:00–11:00");
+        CheckoutForm form = new CheckoutForm();
+        form.setFullName("Sinh viên A");
+        form.setItems(List.of(s1, s2));
+
+        BookingSlotConflictException ex = assertThrows(
+                BookingSlotConflictException.class,
+                () -> bookingService.createFromCart(form, "student@example.test"));
+        assertEquals(1, ex.getViolations().size());
+        assertEquals(1, ex.getViolations().get(0).getItemIndex());
+        assertEquals(BookingSlotConflictException.CODE_DUPLICATE_IN_CART, ex.getViolations().get(0).getMessageCode());
+        verify(bookingRepository, never()).saveAndFlush(any());
+        verify(cartRepository, never()).markConverted(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("createFromCart chặn khi 1 item trùng lịch DB hoặc quá giờ hôm nay, không convert giỏ")
+    @Tag("regression")
+    void createFromCart_dbOccupiedSlot_throwsConflictWithItemIndexAndKeepsCartActive() {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        student.setEmail("student@example.test");
+        ShoppingCartEntity cart = new ShoppingCartEntity();
+        cart.setId(77L);
+        cart.setAccount(student);
+
+        CategoryEntity category = new CategoryEntity();
+        category.setId(1);
+        category.setCode("career");
+        category.setActive(true);
+        category.upsertTranslation("vi", "Nghề nghiệp", "");
+
+        ConsultantEntity consultant = new ConsultantEntity();
+        consultant.setId(2);
+        consultant.setFullName("Nguyễn Minh Anh");
+        consultant.setActive(true);
+
+        PackageEntity pkg = new PackageEntity();
+        pkg.setId(1);
+        pkg.setCode("pkg-1");
+        pkg.setCategory(category);
+        pkg.setConsultant(consultant);
+        pkg.setPrice(BigDecimal.valueOf(300000));
+        pkg.setDurationMinutes(60);
+        pkg.setImageUrl("/images/c.svg");
+        pkg.setActive(true);
+        pkg.upsertTranslation("vi", "Gói 1", "");
+
+        ShoppingCartItemEntity ci = new ShoppingCartItemEntity();
+        ci.setId(11L);
+        ci.setCart(cart);
+        ci.setConsultationPackage(pkg);
+
+        LocalDate day = LocalDate.now(clock).plusDays(2);
+        when(accountRepository.lockByEmail("student@example.test")).thenReturn(Optional.of(student));
+        when(cartRepository.lockActiveByAccountId(5L, PageRequest.of(0, 1))).thenReturn(List.of(cart));
+        when(cartItemRepository.findByCartIdOrderByAddedAtAscIdAsc(77L)).thenReturn(List.of(ci));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(consultant));
+        when(bookingItemRepository.existsOccupiedSlot(2, day, "13:00–15:00", BookingService.BLOCKING_SLOT_STATUSES))
+                .thenReturn(true);
+
+        CheckoutItemForm s1 = new CheckoutItemForm();
+        s1.setCartItemId(11L);
+        s1.setPreferredDate(day);
+        s1.setPreferredTime("13:00–15:00");
+        CheckoutForm form = new CheckoutForm();
+        form.setFullName("Sinh viên A");
+        form.setItems(List.of(s1));
+
+        BookingSlotConflictException ex = assertThrows(
+                BookingSlotConflictException.class,
+                () -> bookingService.createFromCart(form, "student@example.test"));
+        assertEquals(0, ex.getViolations().get(0).getItemIndex());
+        assertEquals(BookingSlotConflictException.CODE_OCCUPIED, ex.getViolations().get(0).getMessageCode());
+        verify(bookingRepository, never()).saveAndFlush(any());
+        verify(cartRepository, never()).markConverted(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("createFromCart khóa chuyên viên theo id tăng dần và tách thành từng booking riêng theo chuyên viên")
+    @Tag("smoke")
+    void createFromCart_multipleConsultants_splitsIntoPerConsultantBookingsAndNotifiesEach() {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        student.setEmail("student@example.test");
+        ShoppingCartEntity cart = new ShoppingCartEntity();
+        cart.setId(77L);
+        cart.setAccount(student);
+
+        CategoryEntity category = new CategoryEntity();
+        category.setId(1);
+        category.setCode("career");
+        category.setActive(true);
+        category.upsertTranslation("vi", "Nghề nghiệp", "");
+
+        AccountEntity accA = new AccountEntity();
+        accA.setId(21L);
+        ConsultantEntity cv5 = new ConsultantEntity();
+        cv5.setId(5);
+        cv5.setFullName("Chuyên viên 5");
+        cv5.setActive(true);
+        cv5.setAccount(accA);
+
+        AccountEntity accB = new AccountEntity();
+        accB.setId(22L);
+        ConsultantEntity cv2 = new ConsultantEntity();
+        cv2.setId(2);
+        cv2.setFullName("Chuyên viên 2");
+        cv2.setActive(true);
+        cv2.setAccount(accB);
+
+        PackageEntity pkgA = new PackageEntity();
+        pkgA.setId(1);
+        pkgA.setCode("pkg-a");
+        pkgA.setCategory(category);
+        pkgA.setConsultant(cv5);
+        pkgA.setPrice(BigDecimal.valueOf(300000));
+        pkgA.setDurationMinutes(60);
+        pkgA.setImageUrl("/images/c.svg");
+        pkgA.setActive(true);
+        pkgA.upsertTranslation("vi", "Gói A", "");
+
+        PackageEntity pkgB = new PackageEntity();
+        pkgB.setId(2);
+        pkgB.setCode("pkg-b");
+        pkgB.setCategory(category);
+        pkgB.setConsultant(cv2);
+        pkgB.setPrice(BigDecimal.valueOf(400000));
+        pkgB.setDurationMinutes(60);
+        pkgB.setImageUrl("/images/c.svg");
+        pkgB.setActive(true);
+        pkgB.upsertTranslation("vi", "Gói B", "");
+
+        ShoppingCartItemEntity ci1 = new ShoppingCartItemEntity();
+        ci1.setId(11L);
+        ci1.setCart(cart);
+        ci1.setConsultationPackage(pkgA);
+        ShoppingCartItemEntity ci2 = new ShoppingCartItemEntity();
+        ci2.setId(12L);
+        ci2.setCart(cart);
+        ci2.setConsultationPackage(pkgB);
+
+        LocalDate day = LocalDate.now(clock).plusDays(2);
+        when(accountRepository.lockByEmail("student@example.test")).thenReturn(Optional.of(student));
+        when(cartRepository.lockActiveByAccountId(5L, PageRequest.of(0, 1))).thenReturn(List.of(cart));
+        when(cartItemRepository.findByCartIdOrderByAddedAtAscIdAsc(77L)).thenReturn(List.of(ci1, ci2));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2, 5))).thenReturn(List.of(cv2, cv5));
+        when(bookingItemRepository.existsOccupiedSlot(any(), eq(day), any(), eq(BookingService.BLOCKING_SLOT_STATUSES)))
+                .thenReturn(false);
+        when(packageRepository.getReferenceById(1)).thenReturn(pkgA);
+        when(packageRepository.getReferenceById(2)).thenReturn(pkgB);
+        when(consultantRepository.getReferenceById(5)).thenReturn(cv5);
+        when(consultantRepository.getReferenceById(2)).thenReturn(cv2);
+        when(consultantRepository.findByIdInAndAccountIsNotNull(java.util.Set.of(5))).thenReturn(List.of(cv5));
+        when(consultantRepository.findByIdInAndAccountIsNotNull(java.util.Set.of(2))).thenReturn(List.of(cv2));
+        long[] nextId = {601L};
+        when(bookingRepository.saveAndFlush(any(BookingEntity.class))).thenAnswer(invocation -> {
+            BookingEntity b = invocation.getArgument(0);
+            b.setId(nextId[0]++);
+            b.setCreatedAt(LocalDateTime.now());
+            return b;
+        });
+        when(cartRepository.markConverted(eq(77L), eq(5L), any())).thenReturn(1);
+
+        CheckoutItemForm s1 = new CheckoutItemForm();
+        s1.setCartItemId(11L);
+        s1.setPreferredDate(day);
+        s1.setPreferredTime("09:00–11:00");
+        CheckoutItemForm s2 = new CheckoutItemForm();
+        s2.setCartItemId(12L);
+        s2.setPreferredDate(day);
+        s2.setPreferredTime("09:00–11:00");
+        CheckoutForm form = new CheckoutForm();
+        form.setFullName("Sinh viên A");
+        form.setItems(List.of(s1, s2));
+
+        List<BookingRecord> created = bookingService.createFromCart(form, "student@example.test");
+
+        assertEquals(2, created.size());
+        assertEquals(601L, created.get(0).getId());
+        assertEquals(602L, created.get(1).getId());
+        verify(consultantRepository).lockByIdInOrderByIdAsc(List.of(2, 5));
+        verify(cartRepository).markConverted(eq(77L), eq(5L), any());
+        verify(notificationService).notifyAccount(
+                eq(21L), eq("BOOKING_ASSIGNED"), contains("#601"), contains("#601"), eq("/consultant/schedule/601"));
+        verify(notificationService).notifyAccount(
+                eq(22L), eq("BOOKING_ASSIGNED"), contains("#602"), contains("#602"), eq("/consultant/schedule/602"));
     }
 
     @Test
@@ -356,23 +694,27 @@ class BookingServiceTest {
         AccountEntity consultantAccount = new AccountEntity();
         consultantAccount.setId(22L);
         consultantAccount.setEmail("consultant@example.test");
-        ConsultantEntity consultant = new ConsultantEntity();
-        consultant.setId(2);
-        consultant.setAccount(consultantAccount);
+        BookingEntity pendingBooking = pendingBookingWithConsultant(
+                101L, 2, consultantAccount, LocalDate.of(2026, 12, 20), "09:00–11:00");
+        ConsultantEntity consultant = pendingBooking.getItems().get(0).getConsultant();
 
         when(consultantRepository.findByAccountEmail("consultant@example.test")).thenReturn(Optional.of(consultant));
-        when(bookingRepository.existsByIdAndConsultantId(101L, 2)).thenReturn(true);
+        when(bookingRepository.findWithItemsByIdAndConsultantId(101L, 2)).thenReturn(Optional.of(pendingBooking));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(consultant));
+        when(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                        2, LocalDate.of(2026, 12, 20), "09:00–11:00", List.of("CONFIRMED"), 101L))
+                .thenReturn(false);
         when(bookingRepository.transitionFromPending(eq(101L), eq("CONFIRMED"), any())).thenReturn(1);
-        when(bookingRepository.getReferenceById(101L)).thenReturn(new BookingEntity());
+        when(bookingRepository.getReferenceById(101L)).thenReturn(pendingBooking);
         BookingOwnerProjection owner = mock(BookingOwnerProjection.class);
         when(owner.getAccountId()).thenReturn(5L);
         when(owner.getItemCount()).thenReturn(1);
         when(bookingRepository.findOwnerProjection(101L)).thenReturn(Optional.of(owner));
 
-        boolean updated = bookingService.updateStatusForConsultant(
+        BookingDecisionResult result = bookingService.updateStatusForConsultant(
                 101L, BookingStatus.CONFIRMED, "  Hẹn gặp bạn lúc 9h  ", "consultant@example.test");
 
-        assertTrue(updated);
+        assertEquals(BookingDecisionResult.UPDATED, result);
         ArgumentCaptor<BookingStatusHistoryEntity> historyCaptor =
                 ArgumentCaptor.forClass(BookingStatusHistoryEntity.class);
         verify(historyRepository).save(historyCaptor.capture());
@@ -383,9 +725,34 @@ class BookingServiceTest {
     }
 
     @Test
+    @DisplayName("updateStatusForConsultant từ chối CONFIRMED khi đã có booking CONFIRMED khác trùng khung giờ")
+    @Tag("regression")
+    void updateStatusForConsultant_slotAlreadyConfirmed_returnsSlotConflict() {
+        AccountEntity consultantAccount = new AccountEntity();
+        consultantAccount.setId(22L);
+        BookingEntity pendingBooking = pendingBookingWithConsultant(
+                101L, 2, consultantAccount, LocalDate.of(2026, 12, 20), "09:00–11:00");
+        ConsultantEntity consultant = pendingBooking.getItems().get(0).getConsultant();
+
+        when(consultantRepository.findByAccountEmail("consultant@example.test")).thenReturn(Optional.of(consultant));
+        when(bookingRepository.findWithItemsByIdAndConsultantId(101L, 2)).thenReturn(Optional.of(pendingBooking));
+        when(consultantRepository.lockByIdInOrderByIdAsc(List.of(2))).thenReturn(List.of(consultant));
+        when(bookingItemRepository.existsOccupiedSlotExcludingBooking(
+                        2, LocalDate.of(2026, 12, 20), "09:00–11:00", List.of("CONFIRMED"), 101L))
+                .thenReturn(true);
+
+        BookingDecisionResult result = bookingService.updateStatusForConsultant(
+                101L, BookingStatus.CONFIRMED, "ok", "consultant@example.test");
+
+        assertEquals(BookingDecisionResult.SLOT_CONFLICT, result);
+        verify(bookingRepository, never()).transitionFromPending(anyLong(), any(), any());
+        verify(historyRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("updateStatusForConsultant chặn chuyên viên cập nhật booking của chuyên viên khác")
     @Tag("regression")
-    void updateStatusForConsultant_notAssignedToConsultant_returnsFalseWithoutTransition() {
+    void updateStatusForConsultant_notAssignedToConsultant_returnsStaleWithoutTransition() {
         AccountEntity consultantAccount = new AccountEntity();
         consultantAccount.setId(22L);
         ConsultantEntity consultant = new ConsultantEntity();
@@ -393,10 +760,12 @@ class BookingServiceTest {
         consultant.setAccount(consultantAccount);
 
         when(consultantRepository.findByAccountEmail("consultant@example.test")).thenReturn(Optional.of(consultant));
-        when(bookingRepository.existsByIdAndConsultantId(202L, 2)).thenReturn(false);
+        when(bookingRepository.findWithItemsByIdAndConsultantId(202L, 2)).thenReturn(Optional.empty());
 
-        assertFalse(bookingService.updateStatusForConsultant(
-                202L, BookingStatus.CONFIRMED, "ok", "consultant@example.test"));
+        assertEquals(
+                BookingDecisionResult.STALE,
+                bookingService.updateStatusForConsultant(
+                        202L, BookingStatus.CONFIRMED, "ok", "consultant@example.test"));
         verify(bookingRepository, never()).transitionFromPending(anyLong(), any(), any());
         verify(historyRepository, never()).save(any());
     }
@@ -410,5 +779,206 @@ class BookingServiceTest {
         assertTrue(bookingService.findForConsultant("unlinked@example.test", BookingStatus.PENDING, null).isEmpty());
         assertEquals(0L, bookingService.countPendingForConsultant("unlinked@example.test"));
         assertTrue(bookingService.findDetailForConsultant(101L, "unlinked@example.test").isEmpty());
+    }
+
+    @Test
+    @DisplayName("create chặn đặt lịch khi khung giờ đã bị chiếm bởi booking PENDING/CONFIRMED")
+    @Tag("regression")
+    void create_occupiedSlot_throwsBookingSlotConflictException() {
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        student.setEmail("student@example.test");
+        ConsultantEntity consultantEntity = new ConsultantEntity();
+        consultantEntity.setId(2);
+
+        when(accountRepository.findByEmail("student@example.test")).thenReturn(Optional.of(student));
+        when(consultantRepository.lockById(2)).thenReturn(Optional.of(consultantEntity));
+        LocalDate futureDay = LocalDate.now(clock).plusDays(2);
+        when(bookingItemRepository.existsOccupiedSlot(
+                        2, futureDay, "09:00–11:00", BookingService.BLOCKING_SLOT_STATUSES))
+                .thenReturn(true);
+
+        BookingForm form = new BookingForm();
+        form.setFullName("Sinh viên A");
+        form.setPreferredDate(futureDay);
+        form.setPreferredTime("09:00–11:00");
+        Consultant consultant = new Consultant(2, "Nguyễn Minh Anh", "Hướng nghiệp", "Bio");
+        ConsultationPackage pkg = new ConsultationPackage(
+                1,
+                "Gói 1",
+                "Mô tả",
+                new ConsultationCategory(1, "Nghề nghiệp", "Mô tả"),
+                consultant,
+                BigDecimal.valueOf(300000),
+                60,
+                true,
+                "/images/c.svg",
+                false,
+                0);
+
+        BookingSlotConflictException ex = assertThrows(
+                BookingSlotConflictException.class,
+                () -> bookingService.create(form, pkg, consultant, "student@example.test"));
+        assertEquals("booking.time.occupied", ex.getViolations().get(0).getMessageCode());
+        verify(consultantRepository).lockById(2);
+        verify(bookingRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("create chặn khung giờ đã qua mốc bắt đầu trong ngày hôm nay theo UTC+7")
+    @Tag("regression")
+    void create_pastSlotToday_throwsBookingSlotConflictException() {
+        Clock fixedClock = Clock.fixed(
+                LocalDateTime.of(2026, 12, 15, 9, 5, 0)
+                        .atZone(ConsultationTimeSlot.BUSINESS_ZONE)
+                        .toInstant(),
+                ConsultationTimeSlot.BUSINESS_ZONE);
+        BookingService fixedService = new BookingService(
+                accountRepository,
+                bookingRepository,
+                bookingItemRepository,
+                historyRepository,
+                cartRepository,
+                cartItemRepository,
+                packageRepository,
+                consultantRepository,
+                notificationService,
+                fixedClock);
+
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        when(accountRepository.findByEmail("student@example.test")).thenReturn(Optional.of(student));
+
+        BookingForm form = new BookingForm();
+        form.setFullName("Sinh viên A");
+        form.setPreferredDate(LocalDate.of(2026, 12, 15));
+        form.setPreferredTime("09:00–11:00");
+        Consultant consultant = new Consultant(2, "Nguyễn Minh Anh", "Hướng nghiệp", "Bio");
+        ConsultationPackage pkg = new ConsultationPackage(
+                1,
+                "Gói 1",
+                "Mô tả",
+                new ConsultationCategory(1, "Nghề nghiệp", "Mô tả"),
+                consultant,
+                BigDecimal.valueOf(300000),
+                60,
+                true,
+                "/images/c.svg",
+                false,
+                0);
+
+        BookingSlotConflictException ex = assertThrows(
+                BookingSlotConflictException.class,
+                () -> fixedService.create(form, pkg, consultant, "student@example.test"));
+        assertEquals("booking.time.past", ex.getViolations().get(0).getMessageCode());
+        verify(bookingRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("create cho phép đặt lại khi slot trống hoặc booking cũ đã REJECTED")
+    @Tag("smoke")
+    void create_freeSlot_locksConsultantAndPersistsBooking() {
+        AccountEntity student = new AccountEntity();
+        student.setId(5L);
+        student.setEmail("student@example.test");
+        ConsultantEntity consultantEntity = new ConsultantEntity();
+        consultantEntity.setId(2);
+        PackageEntity pkgEntity = new PackageEntity();
+        pkgEntity.setId(1);
+
+        LocalDate futureDay = LocalDate.now(clock).plusDays(2);
+        when(accountRepository.findByEmail("student@example.test")).thenReturn(Optional.of(student));
+        when(consultantRepository.lockById(2)).thenReturn(Optional.of(consultantEntity));
+        when(bookingItemRepository.existsOccupiedSlot(
+                        2, futureDay, "13:00–15:00", BookingService.BLOCKING_SLOT_STATUSES))
+                .thenReturn(false);
+        when(packageRepository.getReferenceById(1)).thenReturn(pkgEntity);
+        when(consultantRepository.getReferenceById(2)).thenReturn(consultantEntity);
+        when(consultantRepository.findByIdInAndAccountIsNotNull(any())).thenReturn(List.of());
+        when(bookingRepository.saveAndFlush(any(BookingEntity.class))).thenAnswer(invocation -> {
+            BookingEntity b = invocation.getArgument(0);
+            b.setId(701L);
+            b.setCreatedAt(LocalDateTime.now());
+            return b;
+        });
+
+        BookingForm form = new BookingForm();
+        form.setFullName("Sinh viên A");
+        form.setPreferredDate(futureDay);
+        form.setPreferredTime("13:00–15:00");
+        Consultant consultant = new Consultant(2, "Nguyễn Minh Anh", "Hướng nghiệp", "Bio");
+        ConsultationPackage pkg = new ConsultationPackage(
+                1,
+                "Gói 1",
+                "Mô tả",
+                new ConsultationCategory(1, "Nghề nghiệp", "Mô tả"),
+                consultant,
+                BigDecimal.valueOf(300000),
+                60,
+                true,
+                "/images/c.svg",
+                false,
+                0);
+
+        BookingRecord created = bookingService.create(form, pkg, consultant, "student@example.test");
+        assertEquals(701L, created.getId());
+        verify(consultantRepository).lockById(2);
+    }
+
+    @Test
+    @DisplayName("findUnavailableTimeSlots gộp khung giờ đã kín từ DB và khung giờ đã qua trong ngày hôm nay")
+    @Tag("smoke")
+    void findUnavailableTimeSlots_combinesDbOccupiedAndPastToday() {
+        Clock fixedClock = Clock.fixed(
+                LocalDateTime.of(2026, 12, 15, 10, 0, 0)
+                        .atZone(ConsultationTimeSlot.BUSINESS_ZONE)
+                        .toInstant(),
+                ConsultationTimeSlot.BUSINESS_ZONE);
+        BookingService fixedService = new BookingService(
+                accountRepository,
+                bookingRepository,
+                bookingItemRepository,
+                historyRepository,
+                cartRepository,
+                cartItemRepository,
+                packageRepository,
+                consultantRepository,
+                notificationService,
+                fixedClock);
+
+        LocalDate today = LocalDate.of(2026, 12, 15);
+        when(bookingItemRepository.findOccupiedTimes(2, today, BookingService.BLOCKING_SLOT_STATUSES))
+                .thenReturn(List.of("13:00–15:00"));
+
+        OccupiedSlotsResponse response = fixedService.findUnavailableTimeSlots(2, today);
+        assertEquals(List.of("13:00–15:00"), response.occupied());
+        assertEquals(List.of("09:00–11:00"), response.past());
+        assertEquals(List.of("09:00–11:00", "13:00–15:00"), response.unavailable());
+    }
+
+    private static BookingEntity pendingBookingWithConsultant(
+            long bookingId, int consultantId, AccountEntity consultantAccount, LocalDate date, String time) {
+        ConsultantEntity consultant = new ConsultantEntity();
+        consultant.setId(consultantId);
+        consultant.setFullName("Chuyên viên " + consultantId);
+        consultant.setAccount(consultantAccount);
+
+        BookingEntity booking = new BookingEntity();
+        booking.setId(bookingId);
+        booking.setStatus("PENDING");
+        booking.setContactName("Sinh viên");
+        booking.setContactEmail("student@example.test");
+
+        BookingItemEntity item = new BookingItemEntity();
+        item.setId(1L);
+        item.setConsultant(consultant);
+        item.setPackageNameSnapshot("Gói 1");
+        item.setConsultantNameSnapshot(consultant.getFullName());
+        item.setPriceSnapshot(BigDecimal.valueOf(300000));
+        item.setDurationSnapshot(60);
+        item.setPreferredDate(date);
+        item.setPreferredTime(time);
+        booking.addItem(item);
+        return booking;
     }
 }
