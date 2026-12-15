@@ -1,6 +1,6 @@
 # Handoff: CareerPath Booking Portal
 
-Cập nhật: 2026-12-12
+Cập nhật: 2026-12-15
 
 ## 1. Trạng thái hiện tại của dự án
 
@@ -27,6 +27,13 @@ Dự án đang chạy ổn định trên **Spring Boot 4.2.0 / Java 17 (runtime 
    - Tự sinh thông báo song ngữ VI/EN khi: Student đặt lịch mới (báo Admin & Student), Admin xác nhận/từ chối (báo Student), Admin đổi role tài khoản (báo user đó), Admin tạo gói tư vấn mới đang hiển thị (báo Student).
 6. **Trang chi tiết gói tư vấn (`/consultation/detail/{id}`):**
    - Đã nâng cấp bố cục 2 cột trong `templates/consultation/detail.html`: hero tổng quan, thống kê nhanh, lộ trình 3 bước, mô tả chủ đề, thẻ chuyên viên và sidebar đặt lịch sticky.
+7. **Ràng buộc khung giờ tư vấn & Quyền xác nhận của Chuyên viên (`BOOKING-SLOT-01`):**
+   - Chuẩn hóa `ConsultationTimeSlot` + `Clock` (`Asia/Ho_Chi_Minh`) chặn khung giờ đã đạt/vượt mốc bắt đầu trong ngày hôm nay.
+   - Chống double-booking cho cả `/booking/save` lẫn `/booking/checkout` (bao gồm trùng nội bộ giỏ và trùng DB với `PENDING`/`CONFIRMED`) bằng khóa bi quan `PESSIMISTIC_WRITE` trên `consultants` theo `id` tăng dần; `REJECTED` giải phóng khung giờ ngay lập tức.
+   - Checkout giỏ hàng chứa nhiều chuyên viên tự tách thành 1 booking riêng cho từng chuyên viên trong cùng transaction.
+   - Cưỡng chế quyền `CONFIRMED` thuộc `CONSULTANT` (`BookingDecisionResult`); `ADMIN` giám sát & `REJECTED` (chỉ fallback `CONFIRMED` khi chuyên viên chưa gắn tài khoản `account_id IS NULL`), giao diện `/admin/bookings` tự ẩn nút `CONFIRMED` với các booking chờ chuyên viên duyệt.
+   - Bổ sung `GET /booking/occupied-slots` (yêu cầu `ROLE_STUDENT`) + `static/js/booking-slots.js` tuân thủ CSP đánh dấu/disable slot đã kín và quá giờ trên form đặt lịch & checkout.
+   - Migration additive `database/migrations/V008__booking_slot_index.sql` tạo index `IX_booking_items_consultant_date_time(consultant_id, preferred_date, preferred_time)` — áp dụng lên SQL Server bằng `./database/apply-migrations.sh`.
 
 ---
 

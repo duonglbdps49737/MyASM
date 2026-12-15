@@ -1,77 +1,103 @@
-# Implementation Plan: CareerPath Website Administration (`/admin/**`)
+# Implementation Plan: Ràng buộc khung giờ tư vấn & Quyền xác nhận của chuyên viên (`BOOKING-SLOT-01`)
 
-> **Spec tham chiếu:** [`docs/specs/admin-portal-spec.md`](../docs/specs/admin-portal-spec.md)  
-> **Tài liệu nền CSDL:** [`docs/database-foundation/`](../docs/database-foundation/README.md)
+> **Spec tham chiếu:** [`docs/specs/consultant-time-slot-constraints-spec.md`](../docs/specs/consultant-time-slot-constraints-spec.md)  
+> **Task checklist:** [`tasks/todo.md`](todo.md)  
+> **Quyết định liên quan:** [`docs/database-foundation/open-decisions.md`](../docs/database-foundation/open-decisions.md) (`D-12`, `D-13`)
+
+---
 
 ## Overview
 
-Kế hoạch triển khai hoàn thiện phân hệ **Quản trị website (`/admin/**`)** theo 3 trụ cột đã duyệt trong Spec:
-1. Hoàn thiện quản lý Booking (`/admin/bookings`, `/admin/bookings/{id}`) với lọc trạng thái, `pendingCount`, lịch sử thay đổi và ghi chú khi Xác nhận/Từ chối.
-2. Chuyển Catalog sang SQL Server (Phase 2 của lộ trình) kèm Admin Catalog CRUD song ngữ VI/EN và cơ chế ẩn/mở lại `is_active` (`/admin/catalog/**`).
-3. Quản lý Tài khoản & Phân quyền (`/admin/accounts`) cùng migration bổ sung `V003__admin_account_management.sql`.
+Triển khai ràng buộc khung giờ tư vấn theo từng chuyên viên và siết lại luồng duyệt lịch đúng vai trò nghiệp vụ cho CareerPath Booking Portal:
+1. Chặn đặt trùng khung giờ `(consultant_id, preferred_date, preferred_time)` cho cả đặt trực tiếp (`/booking/save`) lẫn checkout giỏ hàng (`/booking/checkout`) một cách an toàn khi đồng thời.
+2. Chặn đặt các khung giờ đã qua mốc bắt đầu trong ngày hôm nay theo múi giờ `Asia/Ho_Chi_Minh`.
+3. Phân tách đúng quyền duyệt: **chỉ Chuyên viên (`CONSULTANT`) được `CONFIRMED` lịch của chính mình**; Quản trị viên (`ADMIN`) giám sát và chỉ được `REJECTED` (hủy sự cố) hoặc duyệt thay trong trường hợp chuyên viên chưa liên kết tài khoản (`account_id IS NULL`), đồng thời tránh tình trạng 1 chuyên viên xác nhận hộ lịch của chuyên viên khác khi sinh viên checkout nhiều gói từ giỏ hàng.
 
-Các phase ngoài Spec hiện tại là **Giỏ đặt lịch & Checkout** (D-01…D-03 đã chốt, triển khai ở Phase 5 bên dưới) và **Báo cáo/Export** (chờ D-10).
+*(Ghi chú: Các phase trước — Admin Portal, Cart & Checkout, Admin Reports, Account Profile — đã hoàn thành và lưu lịch sử trong Git cũng như `docs/specs/`.)*
 
 ---
 
 ## Architecture Decisions
 
-1. **Giữ `JdbcTemplate` + `@Transactional`, không thêm JPA/ORM:** Phù hợp với `AccountService` và `BookingService` hiện có; kiểm soát rõ query song ngữ và transaction nhiều bảng (`bookings` + `booking_status_history`, `consultation_*` + `*_translations`, `account_roles`).
-2. **Tách `ConsultationCatalogService` (đọc public catalog theo locale) và `AdminCatalogService` (CRUD song ngữ):** Public catalog chỉ trả mục `is_active = 1` và tính `bookingCount` từ `bookings` (`PENDING` + `CONFIRMED`); Admin Catalog đọc đủ cả bản ghi `is_active = 0` và cả 2 ngôn ngữ `vi`/`en` để sửa trên cùng form.
-3. **Loại bỏ phụ thuộc `CatalogTextService` trong template công khai:** Sau khi chuyển catalog sang DB, các template đọc trực tiếp thuộc tính đã localize từ model (`item.name`, `category.name`, `consultant.specialty`, v.v.) thay vì tra khóa cố định `catalog.package.{id}.name` trong `messages*.properties`.
-4. **Migration bổ sung `V003__admin_account_management.sql` dạng additive & idempotent:** Giữ nguyên `V002` không sửa lịch sử, thêm permission `account.manage` cho `ADMIN` và cấp `GRANT DELETE ON dbo.account_roles TO [careerpath_app]`.
-5. **Quy tắc an toàn phân quyền tại `AdminAccountService`:** Chặn tự gỡ `ROLE_ADMIN` của chính Admin đang thao tác, chặn bỏ hết toàn bộ role của một account, và chặn gỡ `ADMIN` nếu đó là `ADMIN` cuối cùng.
+1. **Chuẩn hóa khung giờ bằng enum `ConsultationTimeSlot` + inject `Clock` (`Asia/Ho_Chi_Minh`):**
+   - Thay vì lặp chuỗi cố định `"09:00–11:00|13:00–15:00|15:00–17:00"` rải rác, tạo enum gắn `label`, `startTime`, `endTime` để kiểm tra hợp lệ và kiểm tra quá giờ trong ngày nhất quán.
+   - Đăng ký bean `Clock` (mặc định `ZoneId.of("Asia/Ho_Chi_Minh")`) giúp unit test kiểm soát chính xác ranh giới thời gian bằng `Clock.fixed(...)`.
+2. **Chống race condition bằng khóa bi quan trên `consultants` (`PESSIMISTIC_WRITE`) + kiểm tra trong cùng `@Transactional`:**
+   - Trước khi kiểm tra trùng slot và lưu `bookings` / `booking_items` (hoặc xác nhận `CONFIRMED`), khóa bản ghi `ConsultantEntity` theo thứ tự `consultantId` tăng dần để triệt tiêu deadlock khi checkout nhiều chuyên viên.
+   - Chạy đồng nhất trên cả SQL Server (production/Docker) và H2 SQL Server compatibility mode (`@DataJpaTest`), tránh phụ thuộc vào filtered unique index đặc thù không chạy được trên H2 hoặc không join được cột `bookings.status`.
+3. **Migration additive & idempotent `V008__booking_slot_index.sql`:**
+   - Thêm composite index `IX_booking_items_consultant_date_time(consultant_id, preferred_date, preferred_time)` hỗ trợ truy vấn kiểm tra trùng slot nhanh. Không sửa các file migration lịch sử `V002`–`V007`.
+4. **Ngoại lệ domain có cấu trúc để giữ dữ liệu form khi lỗi xung đột:**
+   - Tạo ngoại lệ domain (ví dụ `BookingSlotConflictException` / `BookingPastTimeSlotException` mang chỉ số item hoặc field) để `BookingController` gắn lỗi trực tiếp vào `BindingResult` (`preferredTime` hoặc `items[i].preferredTime`) thay vì redirect về `/cart` làm mất dữ liệu người dùng vừa nhập.
+5. **Quyền duyệt lịch theo đúng vai trò chuyên viên (mặc định theo đề xuất `OQ-5A-1 + 5B-1`):**
+   - `BookingService.updateStatus(...)` (nhánh `ADMIN`): từ chối `CONFIRMED` nếu booking thuộc chuyên viên đã có tài khoản liên kết (`account_id != null`); vẫn cho phép `REJECTED` (hủy khẩn cấp kèm ghi chú) và chỉ fallback `CONFIRMED` khi chuyên viên chưa liên kết tài khoản (`account_id == null`).
+   - `BookingService.createFromCart(...)`: nhóm các item trong giỏ theo `consultantId` để tạo **1 booking riêng cho từng chuyên viên** trong cùng 1 transaction (sau khi đã validate toàn bộ giỏ & khóa các chuyên viên theo thứ tự `id` tăng dần). Nhờ vậy mỗi chuyên viên chỉ thấy và duyệt đúng lịch của mình, không ảnh hưởng chuyên viên khác, giữ nguyên cấu trúc bảng `bookings`/`booking_items` đơn giản. *(Nếu người dùng chọn `5B-2` duyệt ở mức `booking_item`, Task 5 sẽ chuyển sang bổ sung cột `item_status` trong `V008`.)*
 
 ---
 
 ## Dependency Graph & Execution Order
 
 ```text
-[Task 1: Baseline AccountServiceTest + V003 migration SQL]
-   ├──> [Phase B: Admin Booking (Tasks 2a, 2b, 3a, 3b)]  ──(có thể song song với Phase C sau Task 1)
-   ├──> [Phase C: Catalog DB Persistence (Tasks 4, 5)]
-   │        └──> [Phase D: Admin Catalog CRUD (Tasks 6 -> 7, 8, 9)]
-   └──> [Phase E: Admin Account/Role UI (Tasks 10 -> 11 -> 12)]
+[Task 1: ConsultationTimeSlot + Clock bean + past-slot check]
+        │
+        ▼
+[Task 2: V008 index migration + BookingItemRepository conflict query + ConsultantRepository lock]
+        │
+        ├──► [Task 3: Single booking conflict & past-slot validation (/booking/save)]
+        │
+        ├──► [Task 4: Cart checkout conflict (intra-cart & DB) + consultant-grouped bookings (/booking/checkout)]
+        │
+        └──► [Task 5: Consultant-only CONFIRMED guard & conflict check on confirm (Service)]
+                    │
+                    ▼
+             [Task 6: Admin & Consultant UI updates + i18n/CSP (/admin/bookings, /consultant/schedule)]
+                    │
+                    ▼
+             [Task 7 (Optional per OQ-3B): Occupied-slots endpoint & CSP-safe dropdown hints]
+                    │
+                    ▼
+             [Task 8: Docs sync + Full test suite + JaCoCo + i18n parity verification]
 ```
 
-* **Tuần tự bắt buộc:**
-  * Task 1 làm đầu tiên để unit tests hiện có pass và có `V003`.
-  * Task 4 phải xong trước Task 5 (template đọc dữ liệu DB) và trước Task 6–9 (Admin Catalog CRUD).
-  * Task 6 (Service/DTO) phải xong trước Tasks 7, 8, 9 (Controllers & UI cho Categories, Consultants, Packages).
-  * Task 10 (Service) phải xong trước Task 11 (Controller/UI Accounts).
-* **Có thể thực hiện độc lập/song song sau Task 1:** Phase B (Admin Booking), Phase C (Catalog DB), và Task 10–11 (Admin Accounts). Task 12 nối navigation/CSS chung làm cuối trước Checkpoint tổng.
+- **Tuần tự bắt buộc:** Task 1 → Task 2 → (Tasks 3, 4, 5) → Task 6 → (Task 7 tùy chọn) → Task 8.
+- **Có thể song song sau Checkpoint 1:** Task 3 (Single booking), Task 4 (Cart checkout) và Task 5 (Approval authority) tác động chủ yếu vào các nhánh độc lập trong `BookingService` và controller riêng (nhưng nên làm tuần tự trên cùng 1 nhánh để giữ diff gọn và test sạch sau mỗi task).
 
 ---
 
 ## Phases & Checkpoints
 
-### Phase A — Baseline & Migration Foundation
-- Task 1: Đồng bộ `AccountServiceTest` với logic gán role `STUDENT` và tạo `V003__admin_account_management.sql`.
+### Phase 1: Foundation — TimeSlot, Clock & Conflict Query
+- [x] **Task 1:** Chuẩn hóa `ConsultationTimeSlot`, cấu hình `Clock` (`Asia/Ho_Chi_Minh`) và kiểm tra khung giờ đã qua trong ngày.
+- [x] **Task 2:** Tạo `V008__booking_slot_index.sql`, bổ sung truy vấn xung đột slot trong `BookingItemRepository` và khóa bi quan trong `ConsultantRepository`.
 
-### Phase B — Admin Booking Management (`/admin/bookings`)
-- Task 2a: Service & Controller cho lọc trạng thái (`status`) và ghi chú (`note` ≤ 500 ký tự) khi đổi trạng thái + unit/controller tests.
-- Task 2b: Cập nhật `admin/bookings/list.html`, hiển thị badge `pendingCount`, bộ lọc và ô nhập `note` + i18n/CSS.
-- Task 3a: Backend & tests cho `GET /admin/bookings/{id}` (chi tiết + lịch sử `booking_status_history`, 404 nếu không có).
-- Task 3b: Giao diện `admin/bookings/detail.html` + liên kết từ `list.html` + i18n/CSS.
-- **Checkpoint 1:** Biên dịch sạch và toàn bộ unit/controller tests của Auth & Admin Booking pass.
+#### Checkpoint 1 (Sau Tasks 1–2)
+- `./mvnw -o test -Dtest=ConsultationTimeSlotTest,JpaRepositoriesTest` pass 100%.
+- `./mvnw -DskipTests compile` sạch.
 
-### Phase C — Catalog Persistence (SQL Server)
-- Task 4: Chuyển `ConsultationCatalogService` sang SQL Server (song ngữ `vi`/`en` fallback `vi`, `bookingCount` đếm `PENDING + CONFIRMED`) + cập nhật `BookingService.create` + `ConsultationCatalogServiceTest`.
-- Task 5: Cập nhật 5 template công khai đọc trực tiếp dữ liệu catalog từ model thay vì `@catalogTextService`.
-- **Checkpoint 2:** Catalog & Booking dùng dữ liệu SQL Server đồng nhất; tests pass.
+### Phase 2: Core Slice — Chống trùng khung giờ khi Đặt lịch & Checkout
+- [x] **Task 3:** Bổ sung chống trùng lịch & chặn quá giờ cho đặt lịch trực tiếp (`BookingService.create` + `BookingController.save` + i18n VI/EN).
+- [x] **Task 4:** Bổ sung chống trùng lịch (nội bộ giỏ & với DB), chặn quá giờ và tách booking theo chuyên viên khi checkout giỏ hàng (`BookingService.createFromCart` + `BookingController.checkout` + i18n VI/EN).
 
-### Phase D — Admin Catalog CRUD (`/admin/catalog/**`)
-- Task 6: DTOs (`AdminCategoryForm`, `AdminConsultantForm`, `AdminPackageForm`) + `AdminCatalogService` + `AdminCatalogServiceTest`.
-- Task 7: Admin Categories CRUD (`/admin/catalog/categories`) + controller tests + template + i18n.
-- Task 8: Admin Consultants CRUD (`/admin/catalog/consultants`) + controller tests + template + i18n.
-- Task 9: Admin Packages CRUD (`/admin/catalog/packages`) + controller tests + template + i18n.
-- **Checkpoint 3:** Toàn bộ `/admin/catalog/**` CRUD song ngữ VI/EN + toggle `is_active` pass tests bảo mật và validation.
+#### Checkpoint 2 (Sau Tasks 3–4)
+- `./mvnw -o test -Dtest=BookingServiceTest,BookingControllerTest` pass 100%.
+- Kiểm tra form `/booking/form` và `/booking/checkout` giữ nguyên input và giỏ `ACTIVE` khi phát sinh lỗi xung đột.
 
-### Phase E — Admin Accounts & Shared Navigation (`/admin/accounts`)
-- Task 10: `AccountRoleSummary` + `AdminAccountService` (tìm kiếm, cấp/thu hồi role, các guard an toàn) + `AdminAccountServiceTest`.
-- Task 11: `AdminAccountController` (`/admin/accounts`) + controller/security tests + `admin/accounts/list.html` + i18n.
-- Task 12: Cập nhật navigation Admin trong `fragments/layout.html` và CSS hoàn chỉnh trong `site.css`.
-- **Checkpoint 4 (Final):** Full compile + JUnit/MockMvc suite pass; rà soát CSP, CSRF, `ROLE_ADMIN`, và parity `messages.properties` / `messages_en.properties`.
+### Phase 3: Core Slice — Quyền xác nhận lịch của Chuyên viên vs Quản trị viên
+- [x] **Task 5:** Cưỡng chế quyền `CONFIRMED` thuộc `CONSULTANT` trong `BookingService` (Admin chỉ `REJECTED` hoặc fallback khi `account_id == null`) và kiểm tra xung đột khi duyệt `CONFIRMED`.
+- [x] **Task 6a:** Cập nhật `BookingDecisionSupport`, `AdminBookingController`, `ConsultantScheduleController` cùng MockMvc tests cho các nhánh quyền & xung đột.
+- [x] **Task 6b:** Cập nhật giao diện `/admin/bookings` (`list.html`, `detail.html`, `booking-badges.html`) và `/consultant/schedule` theo quyền thao tác mới + i18n VI/EN (tuân thủ CSP).
+
+#### Checkpoint 3 (Sau Tasks 5–6b)
+- `./mvnw -o test -Dtest=BookingServiceTest,AdminBookingControllerTest,ConsultantScheduleControllerTest` pass 100%.
+
+### Phase 4: Optional UX & Final Verification
+- [x] **Task 7 (Đã chốt `OQ-3B`):** Endpoint `GET /booking/occupied-slots` (đã xác thực `ROLE_STUDENT`) + file JS ngoài `static/js/booking-slots.js` (tuân thủ CSP) đánh dấu khung giờ đã kín/quá giờ theo `(consultantId, date)`.
+- [x] **Task 8:** Đồng bộ trạng thái Spec, `open-decisions.md` (`D-12`, `D-13`), `HANDOFF.md`; chạy toàn bộ test suite + JaCoCo + đối chiếu 100% khóa VI/EN.
+
+#### Checkpoint 4 (Complete)
+- `./mvnw -B test -Pcoverage jacoco:report` pass 100%.
+- `messages.properties` và `messages_en.properties` khớp 100% khóa.
+- Review toàn bộ diff với người dùng trước khi commit.
 
 ---
 
@@ -79,40 +105,20 @@ Các phase ngoài Spec hiện tại là **Giỏ đặt lịch & Checkout** (D-01
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| `AsmJav203ApplicationTests` (`@SpringBootTest`) fail khi chưa dựng SQL Server hoặc thiếu `DB_PASSWORD` | Med | Chạy focused tests (`-Dtest=...Test`) trong môi trường chưa có DB; ghi rõ phạm vi trong báo cáo test và giữ sẵn hướng dẫn verify với DB kiểm thử sau. |
-| Template công khai gọi `@catalogTextService.packageName(id)` làm gói Admin tạo mới hiện key thô | High | Task 5 chuyển toàn bộ 5 template sang dùng field của model đã localize từ SQL Server. |
-| Admin tự gỡ `ROLE_ADMIN` hoặc gỡ hết role của một tài khoản | High | Ràng buộc tại `AdminAccountService` + test unit & MockMvc riêng cho các case này. |
-| Lệch khóa i18n giữa `messages.properties` và `messages_en.properties` | Low | Cập nhật song song cả 2 file trong cùng task và kiểm tra đối chiếu khóa ở Checkpoint 4. |
-| Dữ liệu lịch sử booking bị ảnh hưởng khi sửa/ẩn gói tư vấn | High | Chỉ cho phép toggle `is_active`, không xóa cứng; `booking_items` giữ nguyên snapshot. |
+| Race condition: 2 sinh viên gửi đặt cùng 1 chuyên viên & khung giờ cùng lúc | High | Khóa bi quan `ConsultantEntity` (`PESSIMISTIC_WRITE`) theo thứ tự `id` tăng dần trước khi check & insert trong cùng `@Transactional`. |
+| Deadlock khi 2 giỏ hàng chứa cặp chuyên viên `(A, B)` và `(B, A)` checkout đồng thời | High | Luôn sort `consultantIds` tăng dần trước khi gọi `lockByIdInOrderByIdAsc(...)`. |
+| Thay đổi quyền `ADMIN` không được `CONFIRMED` làm fail các test cũ trong `AdminBookingControllerTest` / `BookingServiceTest` | Med | Cập nhật test có chủ đích ở Task 5–6: bổ sung test xác nhận Admin bị chặn `CONFIRMED` khi chuyên viên đã gắn tài khoản, vẫn được `REJECTED`, và vẫn được fallback khi `account_id == null`. |
+| Tách booking theo chuyên viên ở checkout thay đổi chữ ký `createFromCart` (trả `List<BookingRecord>` thay vì `BookingRecord`) | Med | Kiểm tra toàn bộ caller (`BookingController`, `BookingServiceTest`) — thực tế controller hiện chỉ redirect `/booking/list` kèm flash attribute nên ít rủi ro, bổ sung flash message hiển thị số booking đã tạo nếu > 1. |
+| Lệch múi giờ giữa server UTC và giờ Việt Nam (`UTC+7`) khi kiểm tra quá giờ trong ngày | Med | Dùng `Clock` cấu hình `ZoneId.of("Asia/Ho_Chi_Minh")` thay vì `LocalDate.now()`/`LocalTime.now()` trần. |
+| Vi phạm CSP nếu thêm script chọn khung giờ ở Task 7 | Low | Nếu làm Task 7, đặt mã trong file `.js` ngoài dưới `src/main/resources/static/js/` và load qua `<script th:src="@{...}" defer>`, không có inline script/style. |
 
 ---
 
-## Future Roadmap (Ngoài Spec hiện tại)
-- **Phase 5 — Cart & Checkout:** Code đã triển khai theo D-01…D-03; V005 còn cần áp dụng trên database trước khi dùng.
-- **Phase 6 — Reports & Export:** Chờ người dùng chốt D-10.
-- **DB Runtime Verification:** CareerPath đã chạy `setup.sql`, V002–V004 trên SQL Server Docker; cần áp dụng V005 và xác minh UI Cart/Checkout.
+## Open Questions (Cần duyệt trước khi bắt đầu Task 1)
 
----
-
-## Phase 5 — Cart & Checkout (D-01…D-03 đã chốt)
-
-### Nghiệp vụ đã duyệt
-- Một giỏ chứa nhiều package; checkout tạo **một booking gồm nhiều `booking_items`**.
-- Trạng thái và quyết định Admin áp dụng chung cho toàn booking.
-- Mỗi booking item có ngày/khung giờ riêng.
-- Không có quantity; một package chỉ xuất hiện tối đa một lần trong một giỏ.
-
-### Architecture Decisions
-1. Tiếp tục dùng `JdbcTemplate` và transaction hiện có; checkout tạo booking, toàn bộ item snapshot, history `PENDING`, rồi đánh dấu giỏ `CONVERTED` trong cùng transaction.
-2. Ngày/giờ/ghi chú được nhập ở checkout cho từng item và chỉ lưu thành snapshot trong `booking_items`; không lưu lịch hẹn nháp trong cart.
-3. Thêm migration additive `V005__cart_package_uniqueness.sql` với unique index `(cart_id, package_id)`; không thêm cột quantity.
-4. Cart item chỉ thêm package đang active; checkout kiểm tra lại tất cả package còn active và lấy giá/tên/chuyên viên mới nhất trong transaction trước khi ghi snapshot.
-5. Các trang Student/Admin hiển thị đủ item của booking; thao tác status và notification vẫn chỉ phát một lần theo booking.
-
-### Tasks & Checkpoints
-- Task 5.1: Thêm migration V005 bảo đảm một package tối đa một lần trong mỗi giỏ.
-- Task 5.2: Cart service/controller và trang giỏ: xem, thêm package, xóa item; thêm điểm vào giỏ ở trang package và navigation.
-- Task 5.3: Checkout form song ngữ nhập ngày/giờ/ghi chú cho từng item; xác thực và tạo một booking nhiều item trong transaction.
-- Task 5.4: Cập nhật BookingService, model và trang Student/Admin để đọc/hiển thị nhiều item; status/history/notification dùng chung booking.
-- Task 5.5: Đồng bộ `open-decisions.md`, data model, scope, checklist và handoff; giữ parity i18n.
-- Checkpoint: `./mvnw -DskipTests compile`; rà soát transaction, quyền sở hữu cart, CSRF, package active và mọi chỗ render booking.
+Xem bảng chi tiết trong [`docs/specs/consultant-time-slot-constraints-spec.md`](../docs/specs/consultant-time-slot-constraints-spec.md#11-open-questions-cần-người-dùng-chốt-trước-khi-sang-phase-2-plan):
+- **OQ-1:** `PENDING + CONFIRMED` giữ chỗ (mặc định trong plan này) hay chỉ `CONFIRMED`?
+- **OQ-2:** Chặn quá giờ **bắt đầu** trong ngày hôm nay (mặc định), quá giờ kết thúc, hay không chặn?
+- **OQ-3:** Chỉ validate server-side (`OQ-3A`, bỏ qua Task 7) hay thêm UI disable khung giờ đã kín (`OQ-3B`, làm cả Task 7)?
+- **OQ-4:** Tách lịch rảnh riêng chuyên viên sang phase sau (`OQ-4A`, mặc định) hay làm luôn?
+- **OQ-5:** Admin chỉ `REJECTED` + fallback khi `account_id IS NULL` (`5A-1`, mặc định) hay cấm Admin `CONFIRMED` hoàn toàn (`5A-2`)? Checkout nhiều chuyên viên tách booking theo từng chuyên viên (`5B-1`, mặc định) hay thêm `item_status` trên `booking_items` (`5B-2`)?
