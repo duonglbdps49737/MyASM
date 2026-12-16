@@ -1,8 +1,9 @@
-Chủ đề	Trạng thái thực tế / ghi chú cập nhật (13/12/2026)
-Locale	Ứng dụng mặc định locale vi (fallback-to-system-locale=false) và hỗ trợ song ngữ đầy đủ VI/EN (439/439 khóa khớp).
-Database runtime	SQL Server CareerPath trên Docker đã áp dụng đầy đủ setup.sql và migration V002–V007 (không hardcode mật khẩu; đọc qua env / .env).
-Database test & CI	Automated JPA tests và GitHub Actions dùng profile test với H2 in-memory (MODE=MSSQLServer;DATABASE_TO_LOWER=TRUE) để chạy độc lập, sạch dữ liệu mỗi lượt.
-Email SMTP	MailService gửi thật qua Gmail SMTP khi cấu hình MAIL_USERNAME/MAIL_PASSWORD trong .env (gitignored); tự fallback log [MAIL-DEV] khi chạy test/CI.
-BR-AUTH-01 (Route)	Code dùng /register thay cho /account/sign-up trong Assignment; được ghi nhận minh bạch tại TC-AUTH-017.
-BR-REPORT-*	Đã hoàn thiện đầy đủ REPORT-01 tại /admin/reports (kèm redirect /admin/report) và xuất CSV UTF-8 BOM chống formula injection.
-Automated test suite	Tổng 160 JUnit tests (76 smoke + 84 regression) + 5 Selenium/TestNG UI tests (4 smoke + 1 regression), JaCoCo coverage tích hợp trực tiếp trên GitHub Actions.
+Chủ đề	Trạng thái thực tế / ghi chú cập nhật (16/12/2026)
+Ngôn ngữ (Locale)	Ứng dụng mặc định tiếng Việt (vi) và hỗ trợ chuyển đổi song ngữ hoàn chỉnh Việt–Anh, khớp 100% toàn bộ 502/502 khóa văn bản.
+CSDL chạy thực tế	SQL Server CareerPath trên Docker đã áp dụng đầy đủ setup.sql và toàn bộ 7 migration V002–V008 (đã xác minh index IX_booking_items_consultant_date_time trên dbo.booking_items).
+CSDL test tự động & CI	Các bài test JPA và GitHub Actions dùng profile test với H2 in-memory chế độ tương thích SQL Server để chạy nhanh, sạch dữ liệu ở mỗi lượt.
+Múi giờ & Khung giờ tư vấn	Toàn bộ kiểm tra quá giờ trong ngày dùng múi giờ Việt Nam (Asia/Ho_Chi_Minh, UTC+7) qua bean Clock; 3 khung giờ cố định là 09:00–11:00, 13:00–15:00 và 15:00–17:00.
+Quyền xác nhận lịch	Chuyên viên (CONSULTANT) là người bấm Xác nhận lịch của mình; Quản trị viên (ADMIN) giám sát, có quyền Từ chối khi có sự cố và chỉ xác nhận thay khi chuyên viên chưa liên kết tài khoản.
+Gửi Email SMTP	MailService gửi email thật qua Gmail SMTP khi cấu hình MAIL_USERNAME/MAIL_PASSWORD trong .env (đã .gitignore); tự chuyển sang chế độ log [MAIL-DEV] khi chạy test/CI.
+Điểm khác biệt đường dẫn đăng ký	Mã nguồn dùng đường dẫn /register thay vì /account/sign-up như trong tài liệu đề bài; đã ghi nhận rõ ràng tại TC-AUTH-017.
+Tổng hợp bộ kiểm thử tự động	Tổng cộng 187 lượt chạy JUnit (85 Smoke + 102 Regression/Biên) + 5 kịch bản Selenium/TestNG (4 Smoke + 1 Regression), tích hợp báo cáo JaCoCo Coverage cho 69 classes.
