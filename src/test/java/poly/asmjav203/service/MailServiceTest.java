@@ -17,7 +17,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 class MailServiceTest {
 
     @Test
-    @DisplayName("Chế độ dev (chưa cấu hình SMTP) vẫn rút sạch hàng đợi và ghi log an toàn")
+    @DisplayName("TC-AUTH-032 — Chế độ thử nghiệm chưa cấu hình SMTP vẫn ghi nhật ký an toàn và không treo hàng đợi")
     @Tag("smoke")
     @SuppressWarnings("unchecked")
     void processQueue_withoutSmtp_drainsQueueSafely() {
@@ -33,7 +33,7 @@ class MailServiceTest {
     }
 
     @Test
-    @DisplayName("Khi có cấu hình SMTP và JavaMailSender thì gửi MimeMessage qua hàng đợi nền")
+    @DisplayName("TC-AUTH-032 — Gửi email thật qua máy chủ SMTP khi đã cấu hình đầy đủ")
     @Tag("smoke")
     @SuppressWarnings("unchecked")
     void processQueue_withSmtp_sendsMimeMessage() {
@@ -53,7 +53,7 @@ class MailServiceTest {
     }
 
     @Test
-    @DisplayName("Khi bật SMTP auth nhưng thiếu mật khẩu thì fallback về log dev an toàn")
+    @DisplayName("TC-AUTH-032 — Tự động chuyển sang ghi log an toàn khi bật SMTP nhưng để trống mật khẩu")
     @Tag("regression")
     @SuppressWarnings("unchecked")
     void processQueue_smtpAuthMissingPassword_fallsBackToDevLog() {

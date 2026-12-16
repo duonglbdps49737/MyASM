@@ -49,7 +49,7 @@ class ConsultantScheduleControllerTest {
     private BookingService bookingService;
 
     @Test
-    @DisplayName("Người dùng chưa đăng nhập truy cập /consultant/schedule bị chuyển hướng sang /login")
+    @DisplayName("TC-CONS-001 — Khách chưa đăng nhập mở trang Lịch chuyên viên bị chuyển về Đăng nhập")
     @Tag("smoke")
     void schedule_anonymous_redirectsToLogin() throws Exception {
         mockMvc.perform(get("/consultant/schedule"))
@@ -58,7 +58,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT truy cập /consultant/schedule bị chặn 403")
+    @DisplayName("TC-CONS-001 — Chặn Sinh viên truy cập trang Lịch làm việc chuyên viên (403)")
     @Tag("smoke")
     void schedule_studentRole_returnsForbidden() throws Exception {
         mockMvc.perform(get("/consultant/schedule").with(user("student@example.test").roles("STUDENT")))
@@ -66,7 +66,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("CONSULTANT đã liên kết hồ sơ xem danh sách lịch tư vấn theo bộ lọc trạng thái và ngày")
+    @DisplayName("TC-CONS-002 — Chuyên viên xem lịch được phân công và lọc theo trạng thái cùng ngày hẹn")
     @Tag("smoke")
     void schedule_consultantRoleLinked_rendersScheduleList() throws Exception {
         Consultant profile = new Consultant(1, "Nguyễn Minh Anh", "Hướng nghiệp", "Giới thiệu");
@@ -89,7 +89,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN hoặc CONSULTANT chưa gắn hồ sơ vẫn mở được trang lịch với trạng thái chưa liên kết")
+    @DisplayName("TC-CONS-003 — Tài khoản chưa liên kết hồ sơ chuyên viên vẫn mở trang an toàn kèm hướng dẫn")
     @Tag("regression")
     void schedule_unlinkedAccount_rendersUnlinkedNotice() throws Exception {
         when(bookingService.findConsultantProfile("admin@example.test")).thenReturn(Optional.empty());
@@ -101,7 +101,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("CONSULTANT xem chi tiết booking được phân công trả 200, booking khác trả 404")
+    @DisplayName("TC-CONS-004 — Chuyên viên chỉ xem được chi tiết lịch của mình, chặn xem trộm lịch người khác (404)")
     @Tag("smoke")
     void detail_ownedReturns200AndUnownedReturns404() throws Exception {
         BookingDetail detail = new BookingDetail(
@@ -121,7 +121,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("POST /consultant/schedule/{id}/status thiếu CSRF bị chặn 403")
+    @DisplayName("TC-CONS-005 — Chặn chuyên viên duyệt lịch khi yêu cầu thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void updateStatus_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/consultant/schedule/101/status")
@@ -131,7 +131,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("POST /consultant/schedule/{id}/status hợp lệ xác nhận booking và chuyển hướng kèm flash")
+    @DisplayName("TC-CONS-006 — Chuyên viên xác nhận lịch hẹn được phân công thành công kèm thông báo")
     @Tag("smoke")
     void updateStatus_validConfirm_redirectsWithFlash() throws Exception {
         when(bookingService.updateStatusForConsultant(101L, BookingStatus.CONFIRMED, "Đã xác nhận", "cv@example.test"))
@@ -151,7 +151,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("POST /consultant/schedule/{id}/status gặp xung đột khung giờ trả flash bookingSlotConflict")
+    @DisplayName("TC-CONS-009 — Hiện cảnh báo đỏ khi chuyên viên bấm xác nhận trùng khung giờ đã có lịch")
     @Tag("regression")
     void updateStatus_slotConflict_redirectsWithSlotConflictFlash() throws Exception {
         when(bookingService.updateStatusForConsultant(101L, BookingStatus.CONFIRMED, null, "cv@example.test"))
@@ -168,7 +168,7 @@ class ConsultantScheduleControllerTest {
     }
 
     @Test
-    @DisplayName("POST /consultant/schedule/{id}/status từ chối ghi chú vượt quá 500 ký tự")
+    @DisplayName("TC-CONS-008 — Từ chối ghi chú duyệt lịch của chuyên viên khi vượt quá 500 ký tự")
     @Tag("regression")
     void updateStatus_noteTooLong_redirectsWithWarningWithoutCallingService() throws Exception {
         mockMvc.perform(post("/consultant/schedule/101/status")

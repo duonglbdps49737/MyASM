@@ -48,7 +48,7 @@ class AdminAccountServiceTest {
     }
 
     @Test
-    @DisplayName("findAll chuẩn hóa keyword về chữ thường và chuyển thành LIKE pattern trước khi gọi repository")
+    @DisplayName("TC-ADM-016 — Chuẩn hóa từ khóa tìm kiếm tài khoản về chữ thường không phân biệt hoa/thường")
     @Tag("smoke")
     void findAll_normalizesKeywordAndDelegates() {
         AccountEntity account = new AccountEntity();
@@ -67,7 +67,7 @@ class AdminAccountServiceTest {
     }
 
     @Test
-    @DisplayName("updateRoles từ chối khi danh sách role rỗng")
+    @DisplayName("TC-ADM-019 — Không cho phép gỡ sạch toàn bộ vai trò của một tài khoản")
     @Tag("regression")
     void updateRoles_emptyRoles_returnsEmptyRoles() {
         RoleUpdateOutcome outcome = adminAccountService.updateRoles(2L, Set.of(), "admin@example.test");
@@ -77,7 +77,7 @@ class AdminAccountServiceTest {
     }
 
     @Test
-    @DisplayName("updateRoles chặn Admin tự gỡ quyền ADMIN của chính mình")
+    @DisplayName("TC-ADM-020 — Chặn Quản trị viên tự gỡ quyền Quản trị của chính mình")
     @Tag("smoke")
     void updateRoles_selfDemotion_returnsCannotRevokeOwnAdmin() {
         stubAvailableRoles();
@@ -91,7 +91,7 @@ class AdminAccountServiceTest {
     }
 
     @Test
-    @DisplayName("updateRoles chặn gỡ quyền ADMIN cuối cùng trong hệ thống")
+    @DisplayName("TC-ADM-020 — Chặn gỡ quyền của Quản trị viên cuối cùng còn lại trên hệ thống")
     @Tag("regression")
     void updateRoles_lastAdmin_returnsCannotRevokeLastAdmin() {
         stubAvailableRoles();
@@ -106,7 +106,7 @@ class AdminAccountServiceTest {
     }
 
     @Test
-    @DisplayName("updateRoles cập nhật role thành công và gửi thông báo cho tài khoản")
+    @DisplayName("TC-ADM-018 — Cập nhật vai trò tài khoản thành công và gửi thông báo tới người dùng")
     @Tag("smoke")
     void updateRoles_validUpdate_replacesAccountRolesAndNotifies() {
         stubAvailableRoles();

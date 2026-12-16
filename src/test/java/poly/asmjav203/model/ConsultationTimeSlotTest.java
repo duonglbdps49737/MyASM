@@ -24,7 +24,7 @@ class ConsultationTimeSlotTest {
     }
 
     @Test
-    @DisplayName("fromLabel ánh xạ đúng 3 khung giờ chuẩn và trả empty khi chuỗi không hợp lệ")
+    @DisplayName("TC-BOOK-004 — Nhận diện đúng 3 khung giờ tư vấn cố định và từ chối chuỗi giờ sai")
     void fromLabel_mapsValidAndInvalidLabels() {
         assertEquals(Optional.of(ConsultationTimeSlot.MORNING), ConsultationTimeSlot.fromLabel("09:00–11:00"));
         assertEquals(
@@ -50,7 +50,7 @@ class ConsultationTimeSlotTest {
     }
 
     @Test
-    @DisplayName("isPast trả false trước giờ bắt đầu, true tại đúng giờ bắt đầu và sau giờ bắt đầu hôm nay")
+    @DisplayName("TC-BOOK-004 — Xác định đúng mốc quá giờ trong ngày hôm nay theo giờ Việt Nam (trước/đúng/sau mốc)")
     void isPast_handlesTodayBoundaries() {
         LocalDate today = LocalDate.of(2026, 12, 15);
 
@@ -77,7 +77,7 @@ class ConsultationTimeSlotTest {
     }
 
     @Test
-    @DisplayName("isPast trả true cho ngày quá khứ và false cho ngày tương lai")
+    @DisplayName("TC-BOOK-004 — Ngày quá khứ luôn tính là quá giờ, ngày tương lai luôn mở đủ 3 ca")
     void isPast_handlesPastAndFutureDates() {
         Clock clock = fixedVnClock(2026, 12, 15, 16, 0, 0);
         LocalDate yesterday = LocalDate.of(2026, 12, 14);

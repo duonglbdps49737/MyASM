@@ -22,7 +22,7 @@ class ImageStorageServiceTest {
     Path tempDir;
 
     @Test
-    @DisplayName("Lưu ảnh PNG hợp lệ trả đường dẫn /images/uploads/*.png và ghi file")
+    @DisplayName("TC-ADM-012 — Lưu ảnh PNG hợp lệ với tên an toàn vào /images/uploads/")
     void storePackageImage_validPng_savesFileAndReturnsPublicUrl() throws Exception {
         ImageStorageService service = new ImageStorageService(tempDir);
         MockMultipartFile file = new MockMultipartFile("imageFile", "../../evil.png", "image/png", PNG_HEADER);
@@ -35,7 +35,7 @@ class ImageStorageServiceTest {
     }
 
     @Test
-    @DisplayName("Lưu ảnh JPEG và WEBP hợp lệ trả đúng đuôi file")
+    @DisplayName("TC-ADM-012 — Lưu ảnh JPEG và WEBP hợp lệ đúng phần mở rộng tệp")
     void storePackageImage_validJpegAndWebp_savesFiles() throws Exception {
         ImageStorageService service = new ImageStorageService(tempDir);
         MockMultipartFile jpeg = new MockMultipartFile("imageFile", "photo.jpeg", "image/jpeg", JPEG_HEADER);
@@ -46,7 +46,7 @@ class ImageStorageServiceTest {
     }
 
     @Test
-    @DisplayName("Từ chối file SVG hoặc file giả mạo magic bytes")
+    @DisplayName("TC-ADM-013 — Từ chối tệp SVG (nguy cơ mã độc) và tệp đổi đuôi giả mạo ảnh")
     void validatePackageImage_svgOrInvalidBytes_throwsInvalidType() {
         ImageStorageService service = new ImageStorageService(tempDir);
         MockMultipartFile svg = new MockMultipartFile(
@@ -63,7 +63,7 @@ class ImageStorageServiceTest {
     }
 
     @Test
-    @DisplayName("Từ chối file vượt quá 2MB")
+    @DisplayName("TC-ADM-014 — Từ chối tệp ảnh có dung lượng vượt quá 2MB")
     void validatePackageImage_oversized_throwsTooLarge() {
         ImageStorageService service = new ImageStorageService(tempDir);
         byte[] big = new byte[(int) ImageStorageService.MAX_IMAGE_BYTES + 1];

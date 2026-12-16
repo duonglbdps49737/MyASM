@@ -13,7 +13,7 @@ public class SmokePortalIT extends BaseTest {
 
     @Test(
             groups = "smoke",
-            description = "TC-SMOKE-001 - Trang chủ CareerPath hiển thị đúng tiêu đề và thương hiệu")
+            description = "TC-SMOKE-001 — Mở Trang chủ trên Chrome thật, hiển thị đúng tiêu đề và thương hiệu CareerPath")
     public void tcSmoke001_homePageLoads_displaysCareerPathBrand() {
         HomePage homePage = page(HomePage::new).open();
 
@@ -27,7 +27,7 @@ public class SmokePortalIT extends BaseTest {
 
     @Test(
             groups = "smoke",
-            description = "TC-SMOKE-002 - Trang đăng nhập hiển thị đủ email, mật khẩu, remember-me và quên mật khẩu")
+            description = "TC-SMOKE-002 — Mở trang Đăng nhập trên Chrome thật, hiển thị đủ các ô nhập và Quên mật khẩu")
     public void tcSmoke002_loginPageLoads_showsAuthControls() {
         LoginPage loginPage = page(LoginPage::new).open();
 
@@ -38,7 +38,7 @@ public class SmokePortalIT extends BaseTest {
 
     @Test(
             groups = "smoke",
-            description = "TC-SMOKE-003 - Trang quên mật khẩu gửi yêu cầu và hiện thông báo xác nhận an toàn")
+            description = "TC-SMOKE-003 — Gửi yêu cầu Quên mật khẩu trọn luồng trên Chrome thật và hiện thông báo xác nhận")
     public void tcSmoke003_forgotPasswordPage_submitsAndShowsGenericConfirmation() {
         ForgotPasswordPage forgotPage = page(ForgotPasswordPage::new)
                 .open()
@@ -51,7 +51,7 @@ public class SmokePortalIT extends BaseTest {
 
     @Test(
             groups = "smoke",
-            description = "TC-SMOKE-004 - Trang đăng ký tải thành công và sẵn sàng nhập liệu")
+            description = "TC-SMOKE-004 — Mở trang Đăng ký trên Chrome thật và kiểm tra nhập liệu vào biểu mẫu")
     public void tcSmoke004_registerPageLoads_acceptsInput() {
         RegistrationPage registrationPage = page(RegistrationPage::new)
                 .open()

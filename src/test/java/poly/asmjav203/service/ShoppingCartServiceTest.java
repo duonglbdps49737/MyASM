@@ -59,7 +59,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("findCart trả giỏ rỗng khi tài khoản chưa có giỏ ACTIVE")
+    @DisplayName("TC-CART-002 — Trả về giỏ hàng trống khi sinh viên chưa thêm gói nào")
     @Tag("smoke")
     void findCart_noActiveCart_returnsEmptyView() {
         when(cartRepository.findFirstByAccountEmailAndStatusOrderByUpdatedAtDescIdDesc(
@@ -74,7 +74,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("findCart cộng đúng tổng tiền các gói trong giỏ")
+    @DisplayName("TC-CART-002 — Cộng chính xác tổng học phí các gói tư vấn trong giỏ hàng")
     @Tag("smoke")
     void findCart_withItems_sumsTotalPrice() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -96,7 +96,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("addPackage ném IllegalStateException khi tài khoản không tồn tại")
+    @DisplayName("TC-CART-003 — Báo lỗi an toàn nếu thêm vào giỏ bằng tài khoản không tồn tại")
     @Tag("regression")
     void addPackage_missingAccount_throwsIllegalStateException() {
         when(accountRepository.lockByEmail("gone@example.test")).thenReturn(Optional.empty());
@@ -105,7 +105,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("addPackage trả UNAVAILABLE khi gói không hoạt động")
+    @DisplayName("TC-CART-004 — Chặn thêm gói tư vấn đã tạm ngưng bán vào giỏ hàng")
     @Tag("smoke")
     void addPackage_inactivePackage_returnsUnavailable() {
         AccountEntity student = account(5L);
@@ -117,7 +117,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("addPackage khóa tài khoản và giỏ ACTIVE rồi thêm gói mới")
+    @DisplayName("TC-CART-003 — Khóa tạm chống bấm đúp và thêm gói đang mở bán vào giỏ thành công")
     @Tag("smoke")
     void addPackage_activePackage_locksAndAddsItem() {
         AccountEntity student = account(5L);
@@ -137,7 +137,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("addPackage trả ALREADY_PRESENT khi gặp ràng buộc trùng lặp DB")
+    @DisplayName("TC-CART-004 — Chặn thêm trùng gói tư vấn đã có sẵn trong giỏ hàng")
     @Tag("regression")
     void addPackage_duplicateKey_returnsAlreadyPresent() {
         AccountEntity student = account(5L);
@@ -156,7 +156,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("removeItem trả false an toàn khi tài khoản không tồn tại")
+    @DisplayName("TC-CART-005 — Bỏ qua an toàn khi xóa gói của tài khoản không tồn tại")
     @Tag("regression")
     void removeItem_missingAccount_returnsFalse() {
         when(accountRepository.lockByEmail("missing@example.test")).thenReturn(Optional.empty());
@@ -166,7 +166,7 @@ class ShoppingCartServiceTest {
     }
 
     @Test
-    @DisplayName("removeItem khóa giỏ ACTIVE và xóa đúng item của tài khoản")
+    @DisplayName("TC-CART-005 — Xóa đúng gói thuộc sở hữu trong giỏ hàng của sinh viên")
     @Tag("smoke")
     void removeItem_ownedItem_deletesAndUpdatesCart() {
         AccountEntity student = account(5L);

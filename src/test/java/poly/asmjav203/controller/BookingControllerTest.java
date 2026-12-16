@@ -56,7 +56,7 @@ class BookingControllerTest {
     private ShoppingCartService cartService;
 
     @Test
-    @DisplayName("Tài khoản chỉ có ADMIN bị chặn 403 ở /booking/**")
+    @DisplayName("TC-BOOK-001 — Chặn tài khoản chỉ có quyền Quản trị viên truy cập khu vực đặt lịch Sinh viên (403)")
     @Tag("regression")
     void bookingEndpoints_adminOnly_returnsForbidden() throws Exception {
         mockMvc.perform(get("/booking/form").with(user("admin@example.test").roles("ADMIN")))
@@ -68,7 +68,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /booking/save từ chối preferredTime ngoài 3 khung giờ cho phép")
+    @DisplayName("TC-BOOK-002 — Từ chối khung giờ lạ nằm ngoài 3 ca tư vấn cố định khi đặt trực tiếp")
     @Tag("regression")
     void save_invalidPreferredTime_returnsFormWithFieldError() throws Exception {
         when(catalogService.findAllActivePackages()).thenReturn(List.of());
@@ -90,7 +90,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /booking/save khi trùng khung giờ trả lại form kèm lỗi trên preferredTime và giữ dữ liệu đã nhập")
+    @DisplayName("TC-BOOK-006 — Chặn đặt trùng khung giờ chuyên viên, báo lỗi dưới ô chọn giờ và giữ nguyên dữ liệu đã nhập")
     @Tag("regression")
     void save_occupiedTimeSlot_returnsFormWithFieldErrorAndPreservesInput() throws Exception {
         Consultant consultant = new Consultant(2, "Nguyễn Minh Anh", "Hướng nghiệp", "Bio");
@@ -129,7 +129,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("GET /booking/checkout chuyển về /cart khi giỏ rỗng")
+    @DisplayName("TC-CART-006 — Chuyển hướng về Giỏ hàng khi vào trang Thanh toán đặt lịch lúc giỏ đang trống")
     @Tag("smoke")
     void checkoutForm_emptyCart_redirectsToCart() throws Exception {
         when(cartService.findCart("student@example.test"))
@@ -142,7 +142,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /booking/checkout lỗi validation giữ link đổi ngôn ngữ tại /booking/checkout")
+    @DisplayName("TC-BOOK-003 — Giữ nguyên nút đổi ngôn ngữ Việt–Anh đúng trang đặt lịch khi biểu mẫu báo lỗi")
     @Tag("regression")
     void checkout_validationError_keepsCheckoutLanguageUrl() throws Exception {
         CartView cart = new CartView(
@@ -169,7 +169,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /booking/checkout hợp lệ gọi createFromCart và chuyển về /booking/list")
+    @DisplayName("TC-CART-007 — Đặt lịch từ giỏ hàng hợp lệ thành công và chuyển tới danh sách Lịch hẹn của tôi")
     @Tag("smoke")
     void checkout_valid_createsBookingAndRedirects() throws Exception {
         CartView cart = new CartView(
@@ -196,7 +196,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /booking/checkout khi xung đột slot giữ nguyên trang checkout và gắn lỗi đúng items[i].preferredTime")
+    @DisplayName("TC-BOOK-008 — Chặn trùng khung giờ ngay trong giỏ hàng và báo lỗi chính xác tại dòng gói bị trùng")
     @Tag("regression")
     void checkout_slotConflict_returnsCheckoutViewWithItemFieldError() throws Exception {
         CartView cart = new CartView(
@@ -231,7 +231,7 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("GET /booking/occupied-slots yêu cầu đăng nhập STUDENT và trả đúng JSON slot đã kín/quá giờ")
+    @DisplayName("TC-BOOK-010 — API tra cứu khung giờ đã kín/quá giờ yêu cầu quyền Sinh viên và trả đúng dữ liệu")
     @Tag("smoke")
     void occupiedSlots_requiresStudentAndReturnsJson() throws Exception {
         LocalDate date = LocalDate.of(2026, 12, 20);

@@ -51,7 +51,7 @@ class AdminBookingControllerTest {
     private BookingService bookingService;
 
     @Test
-    @DisplayName("Anonymous truy cập /admin/bookings bị chuyển hướng login")
+    @DisplayName("TC-ADM-001 — Khách chưa đăng nhập mở trang Quản trị lịch hẹn bị chuyển về Đăng nhập")
     @Tag("smoke")
     void list_anonymous_redirectsToLogin() throws Exception {
         mockMvc.perform(get("/admin/bookings"))
@@ -60,7 +60,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT truy cập /admin/bookings bị chặn 403")
+    @DisplayName("TC-ADM-001 — Chặn Sinh viên truy cập danh sách Quản trị lịch hẹn (lỗi 403)")
     @Tag("smoke")
     void list_studentRole_returnsForbidden() throws Exception {
         mockMvc.perform(get("/admin/bookings").with(user("student@example.test").roles("STUDENT")))
@@ -68,7 +68,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN lọc /admin/bookings?status=PENDING hiển thị đúng selectedStatus và pendingCount")
+    @DisplayName("TC-ADM-002 — Quản trị viên lọc lịch hẹn theo trạng thái Chờ duyệt và xem số lượng chờ xử lý")
     @Tag("smoke")
     void list_adminWithStatusFilter_populatesModel() throws Exception {
         when(bookingService.findAll(BookingStatus.PENDING)).thenReturn(List.of());
@@ -86,7 +86,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/bookings/{id}/status thiếu CSRF bị chặn 403")
+    @DisplayName("TC-ADM-005 — Chặn Quản trị viên đổi trạng thái lịch hẹn khi thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void updateStatus_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/admin/bookings/1/status")
@@ -96,7 +96,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN cập nhật trạng thái kèm ghi chú hợp lệ")
+    @DisplayName("TC-ADM-004 — Quản trị viên xử lý lịch hẹn kèm ghi chú hợp lệ và hiện thông báo thành công")
     @Tag("smoke")
     void updateStatus_adminWithValidNote_redirectsWithSuccessFlash() throws Exception {
         when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, "Hẹn gặp đúng giờ", "admin@example.test"))
@@ -113,7 +113,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN bấm CONFIRMED cho booking đã có chuyên viên gắn tài khoản nhận flash bookingConsultantApprovalRequired")
+    @DisplayName("TC-ADM-021 — Chặn Quản trị viên tự xác nhận lịch của chuyên viên đã gắn tài khoản")
     @Tag("regression")
     void updateStatus_consultantApprovalRequired_redirectsWithFlash() throws Exception {
         when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, null, "admin@example.test"))
@@ -129,7 +129,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN gặp xung đột khung giờ khi duyệt fallback nhận flash bookingSlotConflict")
+    @DisplayName("TC-ADM-021 — Báo cảnh báo trùng lịch khi Quản trị viên duyệt thay (chuyên viên chưa gắn tài khoản)")
     @Tag("regression")
     void updateStatus_slotConflict_redirectsWithFlash() throws Exception {
         when(bookingService.updateStatus(1L, BookingStatus.CONFIRMED, null, "admin@example.test"))
@@ -146,7 +146,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("Trang /admin/bookings và /admin/bookings/{id} ẩn nút CONFIRMED khi booking chờ chuyên viên duyệt")
+    @DisplayName("TC-ADM-021 — Giao diện Quản trị ẩn nút Xác nhận và giữ nút Từ chối khi lịch chờ chuyên viên duyệt")
     @Tag("regression")
     void views_consultantApprovalRequired_hidesConfirmButtonAndKeepsReject() throws Exception {
         BookingRecord awaitingConsultant = new BookingRecord(
@@ -178,7 +178,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN gửi ghi chú > 500 ký tự không gọi service và báo lỗi")
+    @DisplayName("TC-ADM-005 — Chặn Quản trị viên nhập ghi chú xử lý vượt quá 500 ký tự")
     @Tag("regression")
     void updateStatus_noteExceeds500Chars_redirectsWithNoteError() throws Exception {
         mockMvc.perform(post("/admin/bookings/1/status")
@@ -194,7 +194,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/bookings/{id} trả 404 khi booking không tồn tại")
+    @DisplayName("TC-ADM-003 — Trả lỗi 404 khi Quản trị viên mở chi tiết lịch hẹn không tồn tại")
     @Tag("regression")
     void detail_notFound_returns404() throws Exception {
         when(bookingService.findDetailById(999L)).thenReturn(Optional.empty());
@@ -204,7 +204,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/bookings/{id} hiển thị chi tiết booking và lịch sử cho ADMIN")
+    @DisplayName("TC-ADM-003 — Quản trị viên xem đầy đủ chi tiết lịch hẹn, tổng thời lượng và lịch sử xử lý")
     @Tag("smoke")
     void detail_found_rendersDetailView() throws Exception {
         BookingDetail detail = new BookingDetail(
@@ -239,7 +239,7 @@ class AdminBookingControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT truy cập /admin/bookings/{id} bị chặn 403")
+    @DisplayName("TC-ADM-001 — Chặn Sinh viên mở trang chi tiết Quản trị lịch hẹn (lỗi 403)")
     @Tag("regression")
     void detail_studentRole_returnsForbidden() throws Exception {
         mockMvc.perform(get("/admin/bookings/101").with(user("student@example.test").roles("STUDENT")))

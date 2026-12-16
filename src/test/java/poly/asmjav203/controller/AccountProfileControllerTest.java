@@ -40,7 +40,7 @@ class AccountProfileControllerTest {
     private AccountService accountService;
 
     @Test
-    @DisplayName("Người dùng chưa đăng nhập vào /account/profile hoặc /account/change-password bị chuyển về /login")
+    @DisplayName("TC-AUTH-034 — Khách chưa đăng nhập không thể mở trang Hồ sơ cá nhân hoặc Đổi mật khẩu")
     @Tag("smoke")
     void anonymous_redirectsToLogin() throws Exception {
         mockMvc.perform(get("/account/profile"))
@@ -53,7 +53,7 @@ class AccountProfileControllerTest {
     }
 
     @Test
-    @DisplayName("Người dùng đã đăng nhập xem và cập nhật họ tên hồ sơ cá nhân thành công")
+    @DisplayName("TC-AUTH-035 — Người dùng đăng nhập xem và cập nhật họ tên trên trang Hồ sơ cá nhân")
     @Tag("smoke")
     void profile_viewAndUpdate_succeeds() throws Exception {
         AccountRoleSummary summary = new AccountRoleSummary(
@@ -76,7 +76,7 @@ class AccountProfileControllerTest {
     }
 
     @Test
-    @DisplayName("POST /account/profile thiếu CSRF bị 403 và bỏ trống họ tên báo lỗi validation")
+    @DisplayName("TC-AUTH-036 — Chặn cập nhật hồ sơ khi bỏ trống họ tên hoặc thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void profile_missingCsrfAndBlankName_rejected() throws Exception {
         mockMvc.perform(post("/account/profile")
@@ -100,7 +100,7 @@ class AccountProfileControllerTest {
     }
 
     @Test
-    @DisplayName("POST /account/change-password hợp lệ đổi mật khẩu và redirect kèm flash")
+    @DisplayName("TC-AUTH-037 — Đổi mật khẩu thành công sau khi xác minh mật khẩu hiện tại")
     @Tag("smoke")
     void changePassword_valid_redirectsWithFlash() throws Exception {
         when(accountService.changePassword("cv@example.test", "OldPass123!", "NewPass456!"))
@@ -118,7 +118,7 @@ class AccountProfileControllerTest {
     }
 
     @Test
-    @DisplayName("POST /account/change-password báo lỗi khi sai mật khẩu hiện tại, trùng mật khẩu cũ hoặc xác nhận lệch")
+    @DisplayName("TC-AUTH-038 — Từ chối đổi mật khẩu khi sai mật khẩu cũ, đặt trùng cũ hoặc xác nhận lệch")
     @Tag("regression")
     void changePassword_invalidCases_returnsFormWithFieldErrors() throws Exception {
         when(accountService.changePassword("student@example.test", "WrongPass!", "NewPass456!"))

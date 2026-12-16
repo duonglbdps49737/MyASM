@@ -103,7 +103,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("findAll(null) truy vấn toàn bộ booking không lọc status")
+    @DisplayName("TC-ADM-002 — Tải toàn bộ danh sách lịch hẹn khi không chọn bộ lọc trạng thái")
     @Tag("smoke")
     void findAll_nullFilter_queriesAllBookings() {
         when(bookingRepository.findAllByOrderByCreatedAtDescIdDesc()).thenReturn(List.of());
@@ -113,7 +113,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("findAll(PENDING) lọc theo status = PENDING")
+    @DisplayName("TC-ADM-002 — Lọc đúng các lịch hẹn đang ở trạng thái Chờ duyệt")
     @Tag("smoke")
     void findAll_withStatusFilter_queriesByStatus() {
         when(bookingRepository.findByStatusOrderByCreatedAtDescIdDesc("PENDING")).thenReturn(List.of());
@@ -123,7 +123,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus (ADMIN fallback khi chuyên viên chưa gắn tài khoản) lưu note đã trim và gửi thông báo")
+    @DisplayName("TC-ADM-004 — Quản trị viên duyệt thay (khi chuyên viên chưa gắn tài khoản), làm sạch ghi chú và báo sinh viên")
     @Tag("smoke")
     void updateStatus_withNote_recordsTrimmedNoteAndNotifiesStudent() {
         AccountEntity admin = new AccountEntity();
@@ -159,7 +159,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus chặn ADMIN tự CONFIRMED khi chuyên viên đã liên kết tài khoản nhưng vẫn cho REJECTED")
+    @DisplayName("TC-ADM-021 — Chặn Quản trị viên tự xác nhận lịch của chuyên viên đã có tài khoản, vẫn cho phép Từ chối sự cố")
     @Tag("regression")
     void updateStatus_linkedConsultant_blocksAdminConfirmAndAllowsReject() {
         AccountEntity admin = new AccountEntity();
@@ -190,7 +190,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus lưu NULL nếu note chỉ có khoảng trắng")
+    @DisplayName("TC-ADM-004 — Lưu ghi chú rỗng khi người duyệt chỉ nhập toàn khoảng trắng")
     @Tag("regression")
     void updateStatus_blankNote_recordsNullInHistory() {
         AccountEntity admin = new AccountEntity();
@@ -212,7 +212,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus từ chối note vượt quá 500 ký tự")
+    @DisplayName("TC-ADM-005 — Chặn ghi chú xử lý lịch hẹn vượt quá 500 ký tự ở tầng nghiệp vụ")
     @Tag("regression")
     void updateStatus_noteTooLong_throwsIllegalArgumentException() {
         assertThrows(
@@ -222,7 +222,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus không cho chuyển sang PENDING hoặc booking stale")
+    @DisplayName("TC-ADM-006 — Chống ghi đè khi hai người cùng duyệt và cấm đưa đơn đã chốt quay lại Chờ duyệt")
     @Tag("regression")
     void updateStatus_pendingOrStale_returnsStaleWithoutHistory() {
         assertEquals(
@@ -248,7 +248,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus trả STALE an toàn khi không tìm thấy tài khoản admin")
+    @DisplayName("TC-ADM-006 — Trả về trạng thái không hợp lệ an toàn nếu không tìm thấy tài khoản người duyệt")
     @Tag("regression")
     void updateStatus_unknownAdmin_returnsStaleInsteadOfThrowing() {
         when(accountRepository.findByEmail("missing@example.test")).thenReturn(Optional.empty());
@@ -260,7 +260,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("findDetailById cộng tổng thời lượng các gói và gắn lịch sử thay đổi trạng thái")
+    @DisplayName("TC-ADM-003 — Cộng đúng tổng thời lượng nhiều gói và nạp đầy đủ lịch sử xử lý lịch hẹn")
     @Tag("smoke")
     void findDetailById_found_sumsDurationAndLoadsHistory() {
         BookingEntity booking = new BookingEntity();
@@ -316,7 +316,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("createFromCart khóa tài khoản và giỏ hàng, lưu booking và chuyển giỏ sang CONVERTED")
+    @DisplayName("TC-CART-007 — Đặt lịch từ giỏ hàng thành công: khóa an toàn, lưu đơn, đóng giỏ và gửi thông báo")
     @Tag("smoke")
     void createFromCart_locksAccountAndCartAndConvertsCart() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -403,7 +403,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("createFromCart chặn 2 gói cùng chuyên viên bị trùng khung giờ trong cùng giỏ và giữ giỏ ACTIVE")
+    @DisplayName("TC-BOOK-008 — Chặn chọn trùng khung giờ cho 2 gói cùng chuyên viên ngay trong giỏ và giữ nguyên giỏ")
     @Tag("regression")
     void createFromCart_intraCartDuplicateSlot_throwsConflictAndKeepsCartActive() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -487,7 +487,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("createFromCart chặn khi 1 item trùng lịch DB hoặc quá giờ hôm nay, không convert giỏ")
+    @DisplayName("TC-BOOK-009 — Hủy toàn bộ lượt đặt từ giỏ và giữ nguyên giỏ nếu có 1 gói trùng lịch hoặc quá giờ")
     @Tag("regression")
     void createFromCart_dbOccupiedSlot_throwsConflictWithItemIndexAndKeepsCartActive() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -551,7 +551,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("createFromCart khóa chuyên viên theo id tăng dần và tách thành từng booking riêng theo chuyên viên")
+    @DisplayName("TC-BOOK-009 — Đặt nhiều gói khác chuyên viên: khóa theo ID tăng dần chống khóa chéo và tách đơn riêng")
     @Tag("smoke")
     void createFromCart_multipleConsultants_splitsIntoPerConsultantBookingsAndNotifiesEach() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -663,7 +663,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("createFromCart từ chối khi khung giờ không nằm trong danh sách cho phép")
+    @DisplayName("TC-BOOK-002 — Từ chối khung giờ lạ nằm ngoài 3 ca tư vấn cố định khi đặt từ giỏ hàng")
     @Tag("regression")
     void createFromCart_invalidTimeSlot_throwsIllegalArgumentException() {
         AccountEntity student = new AccountEntity();
@@ -688,7 +688,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatusForConsultant chỉ cho phép chuyên viên xác nhận booking được phân công cho mình")
+    @DisplayName("TC-CONS-006 — Chuyên viên xác nhận lịch hẹn được giao, lưu lịch sử và thông báo cho sinh viên")
     @Tag("smoke")
     void updateStatusForConsultant_ownedBooking_updatesRecordsHistoryAndNotifiesStudent() {
         AccountEntity consultantAccount = new AccountEntity();
@@ -725,7 +725,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatusForConsultant từ chối CONFIRMED khi đã có booking CONFIRMED khác trùng khung giờ")
+    @DisplayName("TC-CONS-009 — Chặn chuyên viên xác nhận trùng khung giờ với một lịch đã xác nhận khác")
     @Tag("regression")
     void updateStatusForConsultant_slotAlreadyConfirmed_returnsSlotConflict() {
         AccountEntity consultantAccount = new AccountEntity();
@@ -750,7 +750,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatusForConsultant chặn chuyên viên cập nhật booking của chuyên viên khác")
+    @DisplayName("TC-CONS-007 — Chặn chuyên viên bấm duyệt hoặc từ chối hộ lịch hẹn của chuyên viên khác")
     @Tag("regression")
     void updateStatusForConsultant_notAssignedToConsultant_returnsStaleWithoutTransition() {
         AccountEntity consultantAccount = new AccountEntity();
@@ -771,7 +771,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("findForConsultant và countPendingForConsultant trả rỗng/0 khi tài khoản chưa liên kết chuyên viên")
+    @DisplayName("TC-CONS-003 — Trả danh sách trống và 0 đơn chờ an toàn khi tài khoản chưa gắn hồ sơ chuyên viên")
     @Tag("regression")
     void consultantScheduleQueries_unlinkedAccount_returnEmptyAndZero() {
         when(consultantRepository.findByAccountEmail("unlinked@example.test")).thenReturn(Optional.empty());
@@ -782,7 +782,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("create chặn đặt lịch khi khung giờ đã bị chiếm bởi booking PENDING/CONFIRMED")
+    @DisplayName("TC-BOOK-006 — Chặn đặt trực tiếp vào khung giờ chuyên viên đã có người đặt")
     @Tag("regression")
     void create_occupiedSlot_throwsBookingSlotConflictException() {
         AccountEntity student = new AccountEntity();
@@ -825,7 +825,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("create chặn khung giờ đã qua mốc bắt đầu trong ngày hôm nay theo UTC+7")
+    @DisplayName("TC-BOOK-005 — Chặn đặt trực tiếp cho khung giờ hôm nay đã bắt đầu hoặc đi qua (giờ Việt Nam)")
     @Tag("regression")
     void create_pastSlotToday_throwsBookingSlotConflictException() {
         Clock fixedClock = Clock.fixed(
@@ -875,7 +875,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("create cho phép đặt lại khi slot trống hoặc booking cũ đã REJECTED")
+    @DisplayName("TC-BOOK-007 — Tự động mở lại khung giờ để đặt mới ngay sau khi lịch cũ bị Từ chối")
     @Tag("smoke")
     void create_freeSlot_locksConsultantAndPersistsBooking() {
         AccountEntity student = new AccountEntity();
@@ -926,7 +926,7 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("findUnavailableTimeSlots gộp khung giờ đã kín từ DB và khung giờ đã qua trong ngày hôm nay")
+    @DisplayName("TC-BOOK-010 — Tổng hợp danh sách khung giờ đã kín và khung giờ đã qua hôm nay để làm mờ trên giao diện")
     @Tag("smoke")
     void findUnavailableTimeSlots_combinesDbOccupiedAndPastToday() {
         Clock fixedClock = Clock.fixed(

@@ -39,7 +39,7 @@ class AdminReportControllerTest {
     private AdminReportService adminReportService;
 
     @Test
-    @DisplayName("Anonymous truy cập /admin/reports bị chuyển hướng /login; STUDENT và CONSULTANT bị chặn 403")
+    @DisplayName("TC-REP-001 — Bảo vệ trang Báo cáo thống kê: chuyển Khách về Đăng nhập, chặn Sinh viên và Chuyên viên (403)")
     @Tag("smoke")
     void reports_nonAdminRoles_areBlocked() throws Exception {
         mockMvc.perform(get("/admin/reports"))
@@ -54,7 +54,7 @@ class AdminReportControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN truy cập /admin/report được chuyển hướng sang /admin/reports")
+    @DisplayName("TC-REP-004 — Tự động chuyển đường dẫn cũ /admin/report sang trang báo cáo /admin/reports")
     @Tag("regression")
     void legacyReportPath_redirectsToReports() throws Exception {
         mockMvc.perform(get("/admin/report").with(user("admin@example.test").roles("ADMIN")))
@@ -63,7 +63,7 @@ class AdminReportControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN xem trang báo cáo thống kê với bộ lọc trạng thái và khoảng ngày")
+    @DisplayName("TC-REP-004 — Quản trị viên xem đủ 3 bảng báo cáo thống kê kèm bộ lọc trạng thái và ngày")
     @Tag("smoke")
     void reports_adminRole_rendersDashboardView() throws Exception {
         LocalDate from = LocalDate.of(2026, 12, 1);
@@ -102,7 +102,7 @@ class AdminReportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/reports/export tải file CSV UTF-8 hợp lệ và trả 400 với section lạ")
+    @DisplayName("TC-REP-005 — Xuất tệp CSV tiếng Việt (UTF-8 BOM) hợp lệ và báo lỗi 400 nếu mục báo cáo lạ")
     @Tag("smoke")
     void exportCsv_validReturnsAttachmentAndInvalidReturns400() throws Exception {
         byte[] sampleCsv = "\uFEFFCategory Code,Category Name\r\ncareer,Nghề nghiệp\r\n".getBytes(StandardCharsets.UTF_8);

@@ -52,7 +52,7 @@ class AdminReportServiceTest {
     }
 
     @Test
-    @DisplayName("buildOverview tổng hợp KPI, tên bản địa hóa, tỷ trọng và tự hoán đổi khoảng ngày ngược")
+    @DisplayName("TC-REP-003 — Báo cáo hiển thị đúng ngôn ngữ, tính tỷ trọng % và tự sửa khi chọn ngày bị ngược")
     @Tag("smoke")
     void buildOverview_aggregatesLocalizedMetricsAndNormalizesInvertedDates() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("en"));
@@ -131,7 +131,7 @@ class AdminReportServiceTest {
     }
 
     @Test
-    @DisplayName("exportCsv xuất UTF-8 BOM, vô hiệu hóa công thức độc hại (=, +, -, @) và từ chối section không hợp lệ")
+    @DisplayName("TC-REP-005, TC-REP-006 — Xuất CSV tiếng Việt (UTF-8 BOM), chống công thức Excel độc hại và chặn mục lạ")
     @Tag("regression")
     void exportCsv_neutralizesFormulaInjectionAndRejectsUnknownSection() {
         TopCustomerProjection dangerousCustomer = mock(TopCustomerProjection.class);

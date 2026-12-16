@@ -57,7 +57,7 @@ class ConsultationCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("findAllCategories ánh xạ đúng bản dịch theo ngôn ngữ hiện tại và fallback sang tiếng Việt")
+    @DisplayName("TC-CAT-001 — Hiển thị danh mục đúng ngôn ngữ và tự dự phòng tiếng Việt nếu thiếu bản tiếng Anh")
     @Tag("smoke")
     void findAllCategories_usesCurrentLocaleWithFallback() {
         LocaleContextHolder.setLocale(Locale.ENGLISH);
@@ -76,7 +76,7 @@ class ConsultationCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("loadHomeSummary chỉ truy vấn gói 1 lần để tổng hợp featured, popular và số lượng")
+    @DisplayName("TC-CAT-002 — Tải dữ liệu gói nổi bật và phổ biến ở Trang chủ chỉ trong đúng 1 lượt truy vấn")
     @Tag("smoke")
     void loadHomeSummary_queriesPackagesOnce() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("vi"));
@@ -101,7 +101,7 @@ class ConsultationCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("searchPage truyền Pageable, Sort và bộ lọc xuống PackageRepository")
+    @DisplayName("TC-CAT-003 — Truyền đúng bộ lọc, phân trang và tiêu chí sắp xếp khi tìm kiếm gói tư vấn")
     @Tag("regression")
     void searchPage_delegatesWithPaginationAndSort() {
         LocaleContextHolder.setLocale(Locale.ENGLISH);

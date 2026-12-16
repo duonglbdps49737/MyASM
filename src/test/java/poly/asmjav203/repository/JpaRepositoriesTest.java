@@ -73,7 +73,7 @@ class JpaRepositoriesTest {
     private jakarta.persistence.EntityManager entityManager;
 
     @Test
-    @DisplayName("AccountRepository nạp roles/permissions, tìm kiếm theo keyword và khóa dòng")
+    @DisplayName("TC-DATA-001 — Truy vấn tài khoản kèm đầy đủ vai trò, quyền hạn, tìm kiếm và khóa dữ liệu an toàn")
     @Tag("smoke")
     void accountAndRoleRepositories_verifyMappingsAndQueries() {
         PermissionEntity perm = new PermissionEntity();
@@ -107,7 +107,7 @@ class JpaRepositoriesTest {
     }
 
     @Test
-    @DisplayName("PackageRepository hỗ trợ Derived Query, JPQL search, Sort và Pageable")
+    @DisplayName("TC-DATA-002 — Truy vấn gói tư vấn đang mở bán hỗ trợ tìm kiếm song ngữ, phân trang và sắp xếp")
     @Tag("smoke")
     void packageRepository_supportsSearchSortPaginationAndTranslations() {
         CategoryEntity career = persistCategory("career", true, "Định hướng", "Career");
@@ -143,7 +143,7 @@ class JpaRepositoriesTest {
     }
 
     @Test
-    @DisplayName("BookingRepository, CartRepository và NotificationRepository thực thi đúng quan hệ, projection và update")
+    @DisplayName("TC-DATA-003 — Xác minh cập nhật trạng thái an toàn 1 lần cho Giỏ hàng, Lịch hẹn, Thông báo và dọn mã khôi phục")
     @Tag("smoke")
     void bookingCartAndNotificationRepositories_verifyTransactionsAndProjections() {
         AccountEntity student = new AccountEntity();
@@ -234,7 +234,7 @@ class JpaRepositoriesTest {
     }
 
     @Test
-    @DisplayName("ConsultantEntity liên kết Account và BookingRepository lọc lịch chuyên viên theo trạng thái và ngày")
+    @DisplayName("TC-DATA-004 — Xác minh liên kết tài khoản Chuyên viên và truy vấn lọc riêng lịch từng chuyên viên")
     @Tag("smoke")
     void consultantAccountLinkAndScheduleQueries_verifyMappingAndFilters() {
         AccountEntity student = new AccountEntity();
@@ -287,7 +287,7 @@ class JpaRepositoriesTest {
     }
 
     @Test
-    @DisplayName("BookingItemRepository tổng hợp GROUP BY doanh thu danh mục, Top khách hàng và chuyên viên")
+    @DisplayName("TC-REP-002 — Thống kê tổng hợp doanh thu theo danh mục, Top 10 khách hàng và hiệu suất chuyên viên")
     @Tag("smoke")
     void bookingItemRepository_reportProjections_computeAggregatesAndFilters() {
         AccountEntity customer1 = new AccountEntity();
@@ -349,7 +349,7 @@ class JpaRepositoriesTest {
     }
 
     @Test
-    @DisplayName("BookingItemRepository kiểm tra xung đột slot chính xác và ConsultantRepository khóa theo id tăng dần")
+    @DisplayName("TC-DATA-006 — Xác minh truy vấn kiểm tra trùng khung giờ, danh sách ca bận và khóa chuyên viên theo ID tăng dần (V008)")
     void bookingSlotConflictQueries_andConsultantLocks_workAsExpected() {
         AccountEntity student = new AccountEntity();
         student.setEmail("slot-student@example.test");

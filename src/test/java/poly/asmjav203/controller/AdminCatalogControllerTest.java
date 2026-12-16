@@ -49,7 +49,7 @@ class AdminCatalogControllerTest {
     private ImageStorageService imageStorageService;
 
     @Test
-    @DisplayName("STUDENT truy cập /admin/catalog/categories bị chặn 403")
+    @DisplayName("TC-ADM-007 — Chặn Sinh viên truy cập khu vực Quản trị danh mục (lỗi 403)")
     @Tag("smoke")
     void categories_studentRole_returnsForbidden() throws Exception {
         mockMvc.perform(get("/admin/catalog/categories").with(user("student@example.test").roles("STUDENT")))
@@ -57,7 +57,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN xem danh sách danh mục")
+    @DisplayName("TC-ADM-007 — Quản trị viên xem danh sách danh mục gói tư vấn")
     @Tag("smoke")
     void categories_adminRole_rendersListAndForm() throws Exception {
         when(adminCatalogService.findAllCategories()).thenReturn(List.of());
@@ -69,7 +69,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN sửa danh mục không tồn tại trả 404")
+    @DisplayName("TC-ADM-007 — Trả lỗi 404 khi sửa danh mục không tồn tại")
     @Tag("regression")
     void editCategory_notFound_returns404() throws Exception {
         when(adminCatalogService.findCategoryById(99)).thenReturn(Optional.empty());
@@ -79,7 +79,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/categories thiếu tên EN bị báo lỗi validation")
+    @DisplayName("TC-ADM-007 — Báo lỗi khi tạo danh mục bị thiếu tên tiếng Anh")
     @Tag("regression")
     void saveCategory_missingEnName_returnsFormWithErrors() throws Exception {
         when(adminCatalogService.findAllCategories()).thenReturn(List.of());
@@ -99,7 +99,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/categories trùng code trả lỗi tại trường code")
+    @DisplayName("TC-ADM-007 — Báo lỗi ngay tại ô Mã khi tạo danh mục bị trùng mã")
     @Tag("regression")
     void saveCategory_duplicateCode_returnsFieldError() throws Exception {
         when(adminCatalogService.findAllCategories()).thenReturn(List.of());
@@ -118,7 +118,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/categories hợp lệ lưu và redirect")
+    @DisplayName("TC-ADM-007 — Lưu danh mục song ngữ Việt–Anh hợp lệ thành công")
     @Tag("smoke")
     void saveCategory_valid_redirectsWithFlash() throws Exception {
         when(adminCatalogService.saveCategory(any())).thenReturn(4);
@@ -138,7 +138,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/categories/{id}/toggle-active thiếu CSRF bị chặn 403")
+    @DisplayName("TC-ADM-015 — Chặn bật/tắt trạng thái danh mục khi thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void toggleCategoryActive_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/admin/catalog/categories/1/toggle-active")
@@ -147,7 +147,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN xem danh sách chuyên viên")
+    @DisplayName("TC-ADM-008 — Quản trị viên xem danh sách hồ sơ chuyên viên")
     @Tag("smoke")
     void consultants_adminRole_rendersListAndForm() throws Exception {
         when(adminCatalogService.findAllConsultants()).thenReturn(List.of());
@@ -160,7 +160,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/consultants thiếu specialtyEn bị báo lỗi validation")
+    @DisplayName("TC-ADM-008 — Báo lỗi khi hồ sơ chuyên viên thiếu chuyên môn tiếng Anh")
     @Tag("regression")
     void saveConsultant_missingSpecialtyEn_returnsFormWithErrors() throws Exception {
         when(adminCatalogService.findAllConsultants()).thenReturn(List.of());
@@ -183,7 +183,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/consultants trùng tài khoản liên kết báo lỗi tại accountId")
+    @DisplayName("TC-ADM-009 — Báo lỗi đúng tại ô chọn Tài khoản khi tài khoản đã gắn cho chuyên viên khác")
     @Tag("regression")
     void saveConsultant_duplicateLinkedAccount_returnsFieldErrorOnAccountId() throws Exception {
         when(adminCatalogService.findAllConsultants()).thenReturn(List.of());
@@ -207,7 +207,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/consultants hợp lệ lưu và redirect")
+    @DisplayName("TC-ADM-008 — Lưu hồ sơ chuyên viên hợp lệ và chuyển hướng kèm thông báo")
     @Tag("smoke")
     void saveConsultant_valid_redirectsWithFlash() throws Exception {
         when(adminCatalogService.saveConsultant(any())).thenReturn(4);
@@ -228,7 +228,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN xem danh sách gói tư vấn")
+    @DisplayName("TC-ADM-010 — Quản trị viên xem danh sách gói tư vấn")
     @Tag("smoke")
     void packages_adminRole_rendersListAndForm() throws Exception {
         when(adminCatalogService.findAllPackages()).thenReturn(List.of());
@@ -242,7 +242,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/packages từ chối imageUrl ngoài /images/ hoặc có ..")
+    @DisplayName("TC-ADM-011 — Chặn đường dẫn ảnh bên ngoài /images/ hoặc chứa ký tự thoát thư mục (..)")
     @Tag("regression")
     void savePackage_invalidImageUrl_returnsFormWithErrors() throws Exception {
         when(adminCatalogService.findAllPackages()).thenReturn(List.of());
@@ -270,7 +270,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/packages hợp lệ lưu và redirect")
+    @DisplayName("TC-ADM-010 — Lưu gói tư vấn song ngữ Việt–Anh hợp lệ thành công")
     @Tag("smoke")
     void savePackage_valid_redirectsWithFlash() throws Exception {
         when(adminCatalogService.savePackage(any())).thenReturn(7);
@@ -296,7 +296,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/packages upload file ảnh hợp lệ lưu đường dẫn mới")
+    @DisplayName("TC-ADM-012 — Tải lên ảnh gói tư vấn hợp lệ và lưu vào /images/uploads/")
     @Tag("smoke")
     void savePackage_validUploadedImage_storesImageAndSavesPackage() throws Exception {
         MockMultipartFile imageFile = new MockMultipartFile(
@@ -329,7 +329,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/catalog/packages file ảnh sai định dạng báo lỗi tại imageUrl")
+    @DisplayName("TC-ADM-013 — Từ chối tệp ảnh sai định dạng hoặc giả mạo và báo lỗi tại ô Ảnh")
     @Tag("regression")
     void savePackage_invalidUploadedImage_returnsFormWithErrors() throws Exception {
         MockMultipartFile invalidFile = new MockMultipartFile(
@@ -363,7 +363,7 @@ class AdminCatalogControllerTest {
     }
 
     @Test
-    @DisplayName("MaxUploadSizeExceededException được xử lý ở ControllerAdvice và chuyển hướng kèm flash")
+    @DisplayName("TC-ADM-014 — Xử lý êm ái khi tải ảnh vượt quá 2MB mà không sập trang (chuyển hướng kèm cảnh báo)")
     @Tag("regression")
     void savePackage_maxUploadSizeExceeded_redirectsWithFlash() throws Exception {
         MockMultipartFile oversized = new MockMultipartFile(

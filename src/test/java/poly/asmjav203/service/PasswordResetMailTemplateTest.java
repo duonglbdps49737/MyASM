@@ -20,7 +20,7 @@ class PasswordResetMailTemplateTest {
     private TemplateEngine templateEngine;
 
     @Test
-    @DisplayName("Template email khôi phục mật khẩu render song ngữ VI/EN đầy đủ CTA, thời hạn và escape XSS")
+    @DisplayName("TC-AUTH-033 — Mẫu email khôi phục mật khẩu chuẩn song ngữ Việt–Anh và chống chèn mã độc (XSS)")
     @Tag("smoke")
     void passwordResetMailTemplate_rendersVietnameseAndEnglishSafely() {
         String resetUrl = "http://localhost:8080/reset-password?token=abc123";

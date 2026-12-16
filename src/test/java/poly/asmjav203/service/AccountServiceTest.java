@@ -67,7 +67,7 @@ class AccountServiceTest {
     class RegistrationStorageTests {
 
         @Test
-        @DisplayName("TC-AUTH-018 — email được chuyển thành chữ thường")
+        @DisplayName("TC-AUTH-018 — Tự động chuyển email về chữ thường trước khi lưu")
         @Tag("regression")
         void register_mixedCaseEmail_sendsLowercaseEmailToRepository() {
             when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("encoded-password");
@@ -80,7 +80,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-019 — khoảng trắng thừa trong họ tên được bỏ trước khi lưu")
+        @DisplayName("TC-AUTH-019 — Tự động cắt bỏ khoảng trắng thừa ở hai đầu họ tên khi đăng ký")
         @Tag("regression")
         void register_nameHasOuterSpaces_sendsTrimmedNameToRepository() {
             when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("encoded-password");
@@ -91,7 +91,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-020 — mật khẩu lưu là BCrypt hash khớp với mật khẩu gốc")
+        @DisplayName("TC-AUTH-020 — Mã hóa mật khẩu an toàn bằng BCrypt thay vì lưu chữ rõ")
         @Tag("regression")
         void register_validPassword_sendsMatchingBcryptHashToRepository() {
             PasswordEncoder bcrypt = new BCryptPasswordEncoder(4);
@@ -105,7 +105,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("Đăng ký ném DuplicateKeyException khi email đã tồn tại")
+        @DisplayName("TC-AUTH-021 — Chặn đăng ký trùng địa chỉ email đã tồn tại ở tầng nghiệp vụ")
         @Tag("regression")
         void register_duplicateEmail_throwsDuplicateKeyException() {
             when(accountRepository.existsByEmail("taken@example.test")).thenReturn(true);
@@ -116,7 +116,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("Đăng ký ném lỗi khi thiếu role STUDENT trong database")
+        @DisplayName("TC-AUTH-016 — Báo lỗi an toàn nếu cơ sở dữ liệu chưa có vai trò Sinh viên mặc định")
         @Tag("regression")
         void register_missingStudentRole_throwsIllegalStateException() {
             when(roleRepository.findByCode("STUDENT")).thenReturn(Optional.empty());
@@ -127,7 +127,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("loadUserByUsername nạp đầy đủ ROLE_* và permission từ repository")
+        @DisplayName("TC-AUTH-022 — Nạp đầy đủ vai trò và quyền hạn của tài khoản khi đăng nhập")
         @Tag("smoke")
         void loadUserByUsername_readsRolesAndPermissions() {
             PermissionEntity p1 = new PermissionEntity();
@@ -159,7 +159,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("loadUserByUsername ném UsernameNotFoundException khi không tìm thấy tài khoản hoặc thiếu role")
+        @DisplayName("TC-AUTH-022 — Từ chối đăng nhập khi không tìm thấy tài khoản hoặc tài khoản chưa có vai trò")
         @Tag("regression")
         void loadUserByUsername_missingAccountOrRoles_throwsNotFound() {
             when(accountRepository.findWithRolesAndPermissionsByEmail("missing@example.test"))
@@ -175,7 +175,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("findProfile và updateFullName cập nhật họ tên đã trim cho đúng tài khoản đang đăng nhập")
+        @DisplayName("TC-AUTH-035 — Xem hồ sơ và lưu họ tên đã cắt khoảng trắng cho đúng tài khoản đang đăng nhập")
         @Tag("smoke")
         void profile_findAndUpdateFullName_succeeds() {
             AccountEntity account = new AccountEntity();
@@ -200,7 +200,7 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("changePassword xác minh mật khẩu hiện tại, chặn trùng mật khẩu cũ và gửi thông báo khi thành công")
+        @DisplayName("TC-AUTH-037, TC-AUTH-038 — Xác minh mật khẩu cũ, chặn đặt trùng cũ, mã hóa mật khẩu mới và gửi thông báo")
         @Tag("smoke")
         void changePassword_validatesCurrentAndUpdatesBcryptAndNotifies() {
             PasswordEncoder bcrypt = new BCryptPasswordEncoder(4);

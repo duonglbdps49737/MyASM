@@ -37,7 +37,7 @@ class CartControllerTest {
     private ShoppingCartService cartService;
 
     @Test
-    @DisplayName("Anonymous truy cập /cart bị chuyển hướng login")
+    @DisplayName("TC-CART-001 — Khách chưa đăng nhập mở Giỏ hàng bị chuyển về trang Đăng nhập")
     @Tag("smoke")
     void view_anonymous_redirectsToLogin() throws Exception {
         mockMvc.perform(get("/cart"))
@@ -46,7 +46,7 @@ class CartControllerTest {
     }
 
     @Test
-    @DisplayName("Tài khoản chỉ có ADMIN bị chặn 403 khi truy cập /cart và POST /cart/items")
+    @DisplayName("TC-CART-001 — Chặn tài khoản chỉ có quyền Quản trị viên sử dụng Giỏ hàng Sinh viên (403)")
     @Tag("regression")
     void cartEndpoints_adminOnly_returnsForbidden() throws Exception {
         mockMvc.perform(get("/cart").with(user("admin@example.test").roles("ADMIN")))
@@ -59,7 +59,7 @@ class CartControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT xem giỏ hàng của chính mình")
+    @DisplayName("TC-CART-002 — Sinh viên xem trang Giỏ hàng và danh sách gói đã chọn")
     @Tag("smoke")
     void view_student_rendersCart() throws Exception {
         when(cartService.findCart("student@example.test"))
@@ -72,7 +72,7 @@ class CartControllerTest {
     }
 
     @Test
-    @DisplayName("POST /cart/items thiếu CSRF bị chặn 403")
+    @DisplayName("TC-CART-003 — Chặn thêm gói vào giỏ hàng khi thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void add_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/cart/items")
@@ -82,7 +82,7 @@ class CartControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT thêm gói vào giỏ nhận flash tương ứng và redirect /cart")
+    @DisplayName("TC-CART-003 — Sinh viên thêm gói tư vấn vào giỏ thành công kèm thông báo")
     @Tag("smoke")
     void add_studentWithCsrf_redirectsWithFlash() throws Exception {
         when(cartService.addPackage(1, "student@example.test")).thenReturn(AddResult.ADDED);
@@ -99,7 +99,7 @@ class CartControllerTest {
     }
 
     @Test
-    @DisplayName("STUDENT xóa gói khỏi giỏ redirect /cart kèm flash")
+    @DisplayName("TC-CART-005 — Sinh viên xóa gói khỏi giỏ hàng của mình thành công kèm thông báo")
     @Tag("smoke")
     void remove_studentWithCsrf_redirectsWithFlash() throws Exception {
         when(cartService.removeItem(9L, "student@example.test")).thenReturn(true);

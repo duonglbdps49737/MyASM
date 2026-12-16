@@ -8,7 +8,7 @@ import poly.asmjav203.ui.pages.RegistrationPage;
 public class RegistrationPageIT extends BaseTest {
     @Test(
             groups = "regression",
-            description = "TC-AUTH-012 - Mật khẩu xác nhận không khớp")
+            description = "TC-AUTH-012 — Báo lỗi trên trình duyệt Chrome khi mật khẩu nhập lại không khớp")
     public void tcAuth012_passwordConfirmationMismatch_showsFieldError() {
         RegistrationPage registrationPage = page(RegistrationPage::new)
                 .open()

@@ -62,7 +62,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("saveCategory tạo mới category kèm cả bản dịch VI và EN")
+    @DisplayName("TC-ADM-007 — Tạo mới danh mục kèm đầy đủ bản dịch tiếng Việt và tiếng Anh")
     @Tag("smoke")
     void saveCategory_create_insertsCategoryAndBothTranslations() {
         AdminCategoryForm form = new AdminCategoryForm();
@@ -87,7 +87,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("saveConsultant cập nhật consultant hiện hữu và 2 bản dịch VI/EN")
+    @DisplayName("TC-ADM-008 — Cập nhật hồ sơ chuyên viên hiện có kèm bản dịch Việt–Anh")
     @Tag("smoke")
     void saveConsultant_update_updatesBaseAndTranslations() {
         ConsultantEntity existing = new ConsultantEntity();
@@ -114,7 +114,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("saveConsultant ném IllegalArgumentException khi cập nhật bản ghi không tồn tại")
+    @DisplayName("TC-ADM-008 — Báo lỗi an toàn khi cập nhật hồ sơ chuyên viên không tồn tại")
     @Tag("regression")
     void saveConsultant_updateMissing_throwsIllegalArgumentException() {
         AdminConsultantForm form = new AdminConsultantForm();
@@ -127,7 +127,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("saveConsultant gắn tài khoản liên kết và tự động cấp vai trò CONSULTANT")
+    @DisplayName("TC-ADM-008 — Liên kết tài khoản cho chuyên viên và tự động cấp quyền Chuyên viên")
     @Tag("smoke")
     void saveConsultant_withAccountId_linksAccountAndGrantsConsultantRole() {
         ConsultantEntity existing = new ConsultantEntity();
@@ -165,7 +165,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("saveConsultant từ chối khi tài khoản đã được gắn cho chuyên viên khác hoặc không tồn tại")
+    @DisplayName("TC-ADM-009 — Chặn gắn một tài khoản cho hai chuyên viên hoặc gắn tài khoản không tồn tại")
     @Tag("regression")
     void saveConsultant_duplicateOrMissingAccount_throwsSpecificException() {
         ConsultantEntity existing = new ConsultantEntity();
@@ -193,7 +193,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("savePackage tạo mới gói active kèm bản dịch VI/EN và thông báo tới STUDENT")
+    @DisplayName("TC-ADM-010 — Tạo gói tư vấn mới đang mở bán kèm bản dịch Việt–Anh và thông báo tới Sinh viên")
     @Tag("smoke")
     void savePackage_createActive_insertsTranslationsAndNotifiesStudents() {
         AdminPackageForm form = new AdminPackageForm();
@@ -232,7 +232,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("savePackage không gửi thông báo khi cập nhật gói đã có")
+    @DisplayName("TC-ADM-010 — Không gửi thông báo làm phiền khi chỉ chỉnh sửa gói tư vấn đã có")
     @Tag("regression")
     void savePackage_updateExisting_doesNotNotifyStudents() {
         PackageEntity existing = new PackageEntity();
@@ -260,7 +260,7 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    @DisplayName("togglePackageActive đảo trạng thái isActive và trả false khi không tồn tại")
+    @DisplayName("TC-ADM-015 — Bật/tắt trạng thái hoạt động của gói tư vấn và bỏ qua an toàn khi mã không tồn tại")
     @Tag("regression")
     void togglePackageActive_togglesAndSavesOrReturnsFalse() {
         PackageEntity pkg = new PackageEntity();

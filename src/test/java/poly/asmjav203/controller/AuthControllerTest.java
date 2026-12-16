@@ -113,7 +113,7 @@ class AuthControllerTest {
 
         @ParameterizedTest(name = "{0}: email dài {1} ký tự")
         @MethodSource("emailLengthCases")
-        @DisplayName("TC-AUTH-001, TC-AUTH-002, TC-AUTH-003 — kiểm tra giới hạn độ dài email")
+        @DisplayName("TC-AUTH-001..003 — Kiểm tra giới hạn độ dài email đăng ký (253 / 254 / 255 ký tự)")
         @Tag("regression")
         void createAccount_emailLengthBoundary_expectedResult(
                 String tcId, int length, boolean accepted) throws Exception {
@@ -143,7 +143,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-004 — email để trống hiện thông báo bắt buộc")
+        @DisplayName("TC-AUTH-004 — Báo lỗi bắt buộc nhập khi bỏ trống ô email lúc đăng ký")
         @Tag("smoke")
         void createAccount_blankEmail_returnsRequiredMessage() throws Exception {
             MvcResult result = submitRegistration("", FULL_NAME, PASSWORD, PASSWORD)
@@ -156,7 +156,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-005 — email sai định dạng hiện thông báo lỗi")
+        @DisplayName("TC-AUTH-005 — Báo lỗi khi nhập email sai định dạng (thiếu ký tự @)")
         @Tag("regression")
         void createAccount_malformedEmail_returnsFormatMessage() throws Exception {
             MvcResult result = submitRegistration("qa.example.test", FULL_NAME, PASSWORD, PASSWORD)
@@ -175,7 +175,7 @@ class AuthControllerTest {
 
         @ParameterizedTest(name = "{0}: mật khẩu dài {1} ký tự")
         @MethodSource("passwordLengthCases")
-        @DisplayName("TC-AUTH-006 đến TC-AUTH-011 — kiểm tra các mốc độ dài mật khẩu")
+        @DisplayName("TC-AUTH-006..011 — Kiểm tra các mốc độ dài mật khẩu (7 / 8 / 9 / 71 / 72 / 73 ký tự)")
         @Tag("regression")
         void createAccount_passwordLengthBoundary_expectedResult(
                 String tcId, int length, boolean accepted) throws Exception {
@@ -216,7 +216,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-012 — hai mật khẩu không khớp thì không gọi service")
+        @DisplayName("TC-AUTH-012 — Báo lỗi khi mật khẩu nhập lại không khớp và không tạo tài khoản")
         @Tag("regression")
         void createAccount_differentConfirmation_returnsMismatchMessage() throws Exception {
             MvcResult result = submitRegistration(EMAIL, FULL_NAME, "QaPass123!", "QaPass124!")
@@ -230,7 +230,7 @@ class AuthControllerTest {
 
         @ParameterizedTest(name = "{0}: mật khẩu {1} byte UTF-8")
         @MethodSource("utf8PasswordCases")
-        @DisplayName("TC-AUTH-013, TC-AUTH-014, TC-AUTH-015 — kiểm tra giới hạn 72 byte UTF-8")
+        @DisplayName("TC-AUTH-013..015 — Kiểm tra giới hạn 72 byte UTF-8 cho mật khẩu có dấu tiếng Việt (71 / 72 / 73 byte)")
         @Tag("regression")
         void createAccount_utf8PasswordByteBoundary_expectedResult(
                 String tcId, String password, boolean accepted) throws Exception {
@@ -272,7 +272,7 @@ class AuthControllerTest {
     class RegistrationWorkflowTests {
 
         @Test
-        @DisplayName("TC-AUTH-016 — đăng ký hợp lệ chuyển sang trang đăng nhập")
+        @DisplayName("TC-AUTH-016 — Đăng ký tài khoản hợp lệ thành công và chuyển sang trang Đăng nhập")
         @Tag("smoke")
         void createAccount_validForm_redirectsToRegisteredLogin() throws Exception {
             submitRegistration(EMAIL, FULL_NAME, PASSWORD, PASSWORD)
@@ -283,7 +283,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-017 — mapping hiện tại là POST /register")
+        @DisplayName("TC-AUTH-017 — Xác nhận đường dẫn đăng ký thực tế là /register (ghi nhận khác biệt đề bài)")
         @Tag("regression")
         void createAccount_mappingContainsRegisterAndNotAssignmentAlternative() throws Exception {
             Method method = AuthController.class.getDeclaredMethod(
@@ -300,7 +300,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("TC-AUTH-021 — email trùng trả lỗi tại trường email")
+        @DisplayName("TC-AUTH-021 — Chặn đăng ký trùng email và báo lỗi ngay tại ô Email")
         @Tag("regression")
         void createAccount_duplicateEmail_returnsAlreadyRegisteredMessage() throws Exception {
             doThrow(new DuplicateKeyException("email already exists"))
@@ -322,7 +322,7 @@ class AuthControllerTest {
     class RememberMeTests {
 
         @Test
-        @DisplayName("GET /login hiển thị checkbox remember-me")
+        @DisplayName("TC-AUTH-022 — Trang Đăng nhập hiển thị hộp chọn Ghi nhớ đăng nhập")
         @Tag("smoke")
         void loginPage_rendersRememberMeCheckbox() throws Exception {
             mockMvc.perform(get("/login").locale(VIETNAMESE))
@@ -332,7 +332,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("Đăng nhập có chọn remember-me sinh HttpOnly cookie 14 ngày và tự động xác thực ở phiên mới")
+        @DisplayName("TC-AUTH-022 — Chọn Ghi nhớ đăng nhập cấp cookie an toàn 14 ngày và tự giữ phiên mới")
         @Tag("smoke")
         void login_withRememberMe_issuesHttpOnlyCookieAndAuthenticatesNewSession() throws Exception {
             String encoded = passwordEncoder.encode(PASSWORD);
@@ -363,7 +363,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("Đăng nhập không chọn remember-me không cấp cookie remember-me")
+        @DisplayName("TC-AUTH-023 — Không cấp cookie ghi nhớ khi người dùng bỏ chọn Ghi nhớ đăng nhập")
         @Tag("regression")
         void login_withoutRememberMe_doesNotIssueCookie() throws Exception {
             String encoded = passwordEncoder.encode(PASSWORD);
@@ -380,7 +380,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("Cookie remember-me bị giả mạo bị từ chối và không đăng nhập được")
+        @DisplayName("TC-AUTH-024 — Từ chối cookie Ghi nhớ đăng nhập bị chỉnh sửa hoặc giả mạo")
         @Tag("regression")
         void login_tamperedRememberMeCookie_isRejected() throws Exception {
             Cookie forged = new Cookie(SecurityConfig.DEFAULT_REMEMBER_ME_COOKIE, "forged-invalid-token");
@@ -391,7 +391,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("Đăng xuất xóa cả JSESSIONID và cookie remember-me")
+        @DisplayName("TC-AUTH-025 — Đăng xuất xóa sạch phiên làm việc hiện tại và cookie Ghi nhớ đăng nhập")
         @Tag("smoke")
         void logout_clearsSessionAndRememberMeCookie() throws Exception {
             mockMvc.perform(post("/logout").with(csrf()))
@@ -407,7 +407,7 @@ class AuthControllerTest {
     class ForgotAndResetPasswordTests {
 
         @Test
-        @DisplayName("GET /forgot-password hiển thị form và POST hợp lệ chuyển hướng PRG kèm thông báo chung")
+        @DisplayName("TC-AUTH-026, TC-AUTH-027 — Gửi yêu cầu Quên mật khẩu hợp lệ và hiện thông báo trung tính chống dò tài khoản")
         @Tag("smoke")
         void forgotPassword_validEmail_requestsResetAndRedirects() throws Exception {
             mockMvc.perform(get("/forgot-password").locale(VIETNAMESE))
@@ -426,7 +426,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("POST /forgot-password từ chối email sai định dạng và thiếu CSRF")
+        @DisplayName("TC-AUTH-028 — Chặn yêu cầu Quên mật khẩu khi email sai định dạng hoặc thiếu mã bảo mật (CSRF)")
         @Tag("regression")
         void forgotPassword_invalidEmailOrMissingCsrf_isRejected() throws Exception {
             mockMvc.perform(post("/forgot-password").param("email", EMAIL))
@@ -444,7 +444,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("GET /reset-password kiểm tra token hợp lệ hoặc không hợp lệ")
+        @DisplayName("TC-AUTH-029, TC-AUTH-030 — Mở trang Đặt lại mật khẩu kiểm tra liên kết còn hạn hay đã hết hạn")
         @Tag("smoke")
         void resetPasswordForm_validatesToken() throws Exception {
             when(passwordResetService.isTokenValid("good-token")).thenReturn(true);
@@ -463,7 +463,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("POST /reset-password hợp lệ đổi mật khẩu và chuyển sang /login?passwordReset")
+        @DisplayName("TC-AUTH-029 — Đặt lại mật khẩu mới thành công và chuyển về trang Đăng nhập")
         @Tag("smoke")
         void resetPassword_validSubmit_redirectsToLogin() throws Exception {
             when(passwordResetService.resetPassword("good-token", "NewPass123!")).thenReturn(true);
@@ -481,7 +481,7 @@ class AuthControllerTest {
         }
 
         @Test
-        @DisplayName("POST /reset-password báo lỗi khi xác nhận mật khẩu không khớp hoặc token hết hạn")
+        @DisplayName("TC-AUTH-030 — Từ chối đặt lại mật khẩu khi liên kết hết hạn hoặc mật khẩu nhập lại không khớp")
         @Tag("regression")
         void resetPassword_mismatchOrExpiredToken_rendersResetView() throws Exception {
             when(passwordResetService.isTokenValid("good-token")).thenReturn(true);

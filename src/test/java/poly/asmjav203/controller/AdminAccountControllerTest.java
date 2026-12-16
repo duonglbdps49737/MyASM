@@ -38,7 +38,7 @@ class AdminAccountControllerTest {
     private AdminAccountService adminAccountService;
 
     @Test
-    @DisplayName("STUDENT truy cập /admin/accounts bị chặn 403")
+    @DisplayName("TC-ADM-016 — Chặn Sinh viên truy cập trang Quản lý tài khoản (lỗi 403)")
     @Tag("smoke")
     void list_studentRole_returnsForbidden() throws Exception {
         mockMvc.perform(get("/admin/accounts").with(user("student@example.test").roles("STUDENT")))
@@ -46,7 +46,7 @@ class AdminAccountControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN xem danh sách tài khoản và tìm kiếm")
+    @DisplayName("TC-ADM-016 — Quản trị viên xem và tìm kiếm danh sách tài khoản hệ thống")
     @Tag("smoke")
     void list_adminRole_rendersAccounts() throws Exception {
         when(adminAccountService.findAll("sv"))
@@ -63,7 +63,7 @@ class AdminAccountControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/accounts/{id}/roles thiếu CSRF bị chặn 403")
+    @DisplayName("TC-ADM-017 — Chặn thay đổi phân quyền tài khoản khi thiếu mã bảo mật form (CSRF)")
     @Tag("regression")
     void updateRoles_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/admin/accounts/2/roles")
@@ -73,7 +73,7 @@ class AdminAccountControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN cập nhật role thành công")
+    @DisplayName("TC-ADM-018 — Quản trị viên cập nhật vai trò tài khoản thành công và thông báo người dùng")
     @Tag("smoke")
     void updateRoles_valid_redirectsWithSuccessFlash() throws Exception {
         when(adminAccountService.updateRoles(2L, Set.of("STUDENT", "ADMIN"), "admin@example.test"))
@@ -89,7 +89,7 @@ class AdminAccountControllerTest {
     }
 
     @Test
-    @DisplayName("ADMIN tự gỡ quyền ADMIN của chính mình nhận flash error")
+    @DisplayName("TC-ADM-020 — Chặn Quản trị viên tự gỡ quyền Quản trị của chính mình")
     @Tag("regression")
     void updateRoles_selfDemotion_redirectsWithErrorFlash() throws Exception {
         when(adminAccountService.updateRoles(1L, Set.of("STUDENT"), "admin@example.test"))

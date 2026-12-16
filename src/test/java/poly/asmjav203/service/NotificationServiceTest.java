@@ -25,7 +25,7 @@ import poly.asmjav203.repository.NotificationRepository;
 
 class NotificationServiceTest {
     @Test
-    @DisplayName("Đánh dấu một thông báo đã đọc chỉ thành công với đúng chủ sở hữu")
+    @DisplayName("TC-NOTIF-002 — Đánh dấu đã đọc 1 thông báo chỉ cho phép đúng chủ sở hữu")
     void markReadAndGetTargetUrl_checksOwnershipAndMarksRead() {
         NotificationRepository repository = mock(NotificationRepository.class);
         AccountRepository accountRepository = mock(AccountRepository.class);
@@ -46,7 +46,7 @@ class NotificationServiceTest {
     }
 
     @Test
-    @DisplayName("Format thời gian tương đối VI/EN chính xác")
+    @DisplayName("TC-NOTIF-005 — Hiển thị mốc thời gian tương đối chuẩn song ngữ Việt–Anh")
     void formatTimeAgo_viAndEn_returnsExpectedText() {
         LocalDateTime now = LocalDateTime.of(2026, 12, 12, 10, 0);
         assertEquals("Vừa xong", NotificationService.formatTimeAgo(now.minusSeconds(20), now, false));
@@ -57,7 +57,7 @@ class NotificationServiceTest {
     }
 
     @Test
-    @DisplayName("sanitizeTargetUrl chặn URL ngoài domain, protocol-relative, backslash và ký tự điều khiển")
+    @DisplayName("TC-NOTIF-004 — Chặn các đường dẫn ngoài hệ thống độc hại (Open Redirect) và đưa về Trang chủ")
     void sanitizeTargetUrl_rejectsExternalUrls() {
         assertEquals("/home/index", NotificationService.sanitizeTargetUrl(null));
         assertEquals("/home/index", NotificationService.sanitizeTargetUrl("https://evil.test"));
@@ -68,7 +68,7 @@ class NotificationServiceTest {
     }
 
     @Test
-    @DisplayName("findRecentByEmail trả thông báo theo ngôn ngữ VI/EN")
+    @DisplayName("TC-NOTIF-005 — Hiển thị nội dung thông báo theo đúng ngôn ngữ Việt–Anh đang chọn")
     void findRecentByEmail_mapsLocalizedNotification() {
         NotificationRepository repository = mock(NotificationRepository.class);
         AccountRepository accountRepository = mock(AccountRepository.class);

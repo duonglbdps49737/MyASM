@@ -61,7 +61,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("requestReset lưu SHA-256 hash (không lưu raw token), đặt hạn 15 phút và xếp hàng gửi email")
+    @DisplayName("TC-AUTH-026 — Lưu mã khôi phục mật khẩu dạng băm SHA-256 hạn 15 phút và xếp lịch gửi email")
     @Tag("smoke")
     void requestReset_existingAccount_hashesTokenAndQueuesEmail() {
         AccountEntity account = new AccountEntity();
@@ -100,7 +100,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("requestReset bỏ qua im lặng khi email không tồn tại (chống dò tài khoản)")
+    @DisplayName("TC-AUTH-027 — Chống dò email tồn tại: không tạo mã và không gửi email nếu tài khoản không có")
     @Tag("regression")
     void requestReset_unknownEmail_doesNotCreateTokenOrSendMail() {
         when(accountRepository.findByEmail("ghost@example.test")).thenReturn(Optional.empty());
@@ -112,7 +112,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("resetPassword cập nhật BCrypt hash, đánh dấu token đã dùng và gửi thông báo")
+    @DisplayName("TC-AUTH-029 — Đổi mật khẩu bằng mã khôi phục hợp lệ, khóa mã đã dùng và gửi thông báo")
     @Tag("smoke")
     void resetPassword_validToken_updatesPasswordMarksUsedAndNotifies() {
         AccountEntity account = new AccountEntity();
@@ -140,7 +140,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("resetPassword từ chối token hết hạn hoặc đã sử dụng")
+    @DisplayName("TC-AUTH-030 — Từ chối mã khôi phục mật khẩu đã hết hạn 15 phút hoặc đã sử dụng")
     @Tag("regression")
     void resetPassword_expiredOrUsedToken_returnsFalse() {
         String expiredRaw = "expired-token";
@@ -164,7 +164,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("purgeExpiredTokens gọi xóa các token hết hạn hoặc đã dùng")
+    @DisplayName("TC-AUTH-031 — Tác vụ tự động dọn dẹp các mã khôi phục hết hạn hoặc đã dùng")
     @Tag("regression")
     void purgeExpiredTokens_delegatesWithCurrentUtcTime() {
         resetService.purgeExpiredTokens();

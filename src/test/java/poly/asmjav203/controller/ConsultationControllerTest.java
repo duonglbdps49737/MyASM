@@ -35,7 +35,7 @@ class ConsultationControllerTest {
     private ConsultationCatalogService catalogService;
 
     @Test
-    @DisplayName("GET /consultation/list hỗ trợ phân trang và sắp xếp")
+    @DisplayName("TC-CAT-003 — Danh sách gói tư vấn hỗ trợ phân trang (6 gói/trang) và sắp xếp theo giá")
     @Tag("smoke")
     void list_withPaginationAndSort_rendersPage() throws Exception {
         ConsultationCategory category = new ConsultationCategory(1, "Định hướng nghề nghiệp", "Mô tả");
@@ -65,7 +65,7 @@ class ConsultationControllerTest {
     }
 
     @Test
-    @DisplayName("GET /consultation/detail/{id} hiển thị trang chi tiết đầy đủ")
+    @DisplayName("TC-CAT-004 — Xem đầy đủ trang chi tiết gói tư vấn đang mở bán")
     @Tag("smoke")
     void detail_existingPackage_rendersDetailView() throws Exception {
         ConsultationCategory category = new ConsultationCategory(1, "Định hướng nghề nghiệp", "Mô tả chủ đề");
@@ -94,7 +94,7 @@ class ConsultationControllerTest {
     }
 
     @Test
-    @DisplayName("GET /consultation/detail/{id} không tồn tại trả 404")
+    @DisplayName("TC-CAT-005 — Trả lỗi Không tìm thấy (404) khi mở gói tư vấn không tồn tại")
     @Tag("regression")
     void detail_missingPackage_returns404() throws Exception {
         when(catalogService.findPackageById(999)).thenReturn(Optional.empty());

@@ -22,7 +22,7 @@ class LogInterceptorTest {
     }
 
     @Test
-    @DisplayName("LogInterceptor ghi log an toàn cho cả khách ẩn danh và người dùng đã đăng nhập")
+    @DisplayName("TC-DATA-005 — Ghi nhật ký truy cập an toàn cho cả khách chưa đăng nhập lẫn người dùng bị chặn quyền")
     @Tag("smoke")
     void afterCompletion_handlesAnonymousAndAuthenticatedRequests() {
         MockHttpServletRequest guestRequest = new MockHttpServletRequest("GET", "/home/index");
